@@ -40,6 +40,25 @@ Inspect:
 
 Do not rebuild CRUD drawers, modals, or table/form launchers in apps when the missing behavior belongs to `@praxisui/crud`.
 
+## KPI Band And Table Scope
+
+For an operational queue, check the host's installed `CrudKpiBandConfig` and
+KPI band runtime before promising that a card follows the table filters.
+`@praxisui/crud@10.0.0-rc.71` lacks the `filterScope` contract. On that version,
+label an independently scoped summary with its actual population or disable it
+with `kpiBand: false` when the table already answers the question.
+
+On versions implementing `kpiBand.filterScope: 'table'`, use an explicit
+`POST` source for the table resource's own `/stats/group-by`. The band combines
+fixed `payload.filter` criteria with the active criteria. A conflicting field,
+an unsupported filter expression or an invalid response makes the reading
+unavailable. Suppression and truncation yield a partial reading. Keep these
+states distinct from an empty result and a measured zero.
+
+Verify on the consuming route that changing or clearing a table filter refreshes
+the aggregate, and that toggling a card preserves other active criteria. Check
+the order of the KPI band, scope filters and table on a ResourcePage.
+
 ## Open Mode Rules
 
 - Resolve mode with precedence: action metadata, CRUD defaults, global CRUD defaults, then route fallback.
