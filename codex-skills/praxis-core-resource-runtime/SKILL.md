@@ -106,6 +106,8 @@ Keep the Angular models aligned with the real backend payloads. `ResourceSchemaC
 - Treat `x-ui.resource.identity` as the canonical structured identity of a record. `keyField`, `titleField`, ordered `metadataFields`, and `displayLabelField` come from `@ApiResource(identity = @ResourceIdentity(...))`; Angular must not infer these roles from property names or split a concatenated `displayLabel`.
 - For list/detail continuity, prefer the `resourceIdentity` already materialized on Praxis Table row/selection events and render it with `PraxisResourceIdentityComponent`. Re-fetching schema in the host, duplicating field-role config in CRUD metadata, or composing a screen-specific identifier header is a platform bypass.
 - Preserve field-level `x-ui.presentation` when materializing identity parts. A visual key may inherit prefix/appearance from its field while title and metadata remain structurally governed by `x-ui.resource.identity`.
+- For identity titles, subtitles and metadata, use the distinct `formattedValue` derived from filtered-schema `x-ui.options` for display and retain `value` for operations, rules and each renderer’s default formatting. Keep masked values masked and apply the surface’s field-access policy before showing labels. Never reconstruct labels from codes or maintain a host-local option map.
+- Preserve the subtitle and its display label through normalization of `SurfaceOperationContext`. When a drawer already has a governed subtitle, let it render that part of the identity. Check any host `subtitleExpr` that takes precedence and avoid repeating a coded field that already has a governed identity chip.
 - On `@praxisui/core@10.0.0-rc.50`, consume Wave 2 schema & Quick View 360° projections directly instead of rebuilding adapters in hosts:
   - **Root & field `x-ui` metadata (`PraxisSchemaRootUiMetadata` / `FieldDefinition`)**: root `formLayout` (`mode: 'flat' | 'tabs' | 'accordion' | 'stepper'`, `sections`), `progression`, `timeline`, `schedule`, `hierarchy`, `calculationMemory`, `contextBinding`, `resourceState`, plus field-level `colSpan` (`1..12`), `conditionalReadOnly`, `draftCleared` (`stripDraftClearedValues`), `tableOrder`, `pinned`, `microVisualization`, `quickViewVisible`, and `quickViewOrder`.
   - **Quick View 360° (`ResourceQuickViewService` & `[praxisQuickView]`)**: use `@ResourceReference` (`x-ui.resourceReference`), `@ResourceIdentity` (`keyField`, `titleField`, `subtitleField`, `metadataFields`), `resolveFieldQuickViewBinding(field)` (guarding against `optionSource.valuePropertyPath: 'id'` colliding with parent `'id'`), and `PraxisQuickViewTriggerDirective`.
@@ -389,12 +391,14 @@ npm run test:core -- --include=projects/praxis-core/src/lib/services/generic-cru
 - record identity and list/detail continuity:
 
 ```sh
-npm run test:core -- --include=projects/praxis-core/src/lib/models/resource-identity.model.spec.ts --include=projects/praxis-core/src/lib/components/resource-identity/resource-identity.component.spec.ts --include=projects/praxis-core/src/lib/services/generic-crud.service.spec.ts
+npm run test:core -- --include=projects/praxis-core/src/lib/models/resource-identity.model.spec.ts --include=projects/praxis-core/src/lib/components/resource-identity/resource-identity.component.spec.ts --include=projects/praxis-core/src/lib/services/generic-crud.service.spec.ts --include=projects/praxis-core/src/lib/models/surface-operation-context.model.spec.ts
 ```
 
 ```sh
 npm run test:table -- --include=projects/praxis-table/src/lib/praxis-table.events.spec.ts
 ```
+
+When editing identity presentation, exercise each changed consumer with real option shapes and assert the visible label, the original value, the unknown-code fallback and masking at the applicable boundary. Use the focused `praxis-dossier-page.component.spec.ts` and `praxis-analytical-drawer.component.spec.ts` suites for those consumers.
 
 - action/surface opening, related resources, and outlet registration:
 
