@@ -49,15 +49,27 @@ label an independently scoped summary with its actual population or disable it
 with `kpiBand: false` when the table already answers the question.
 
 On versions implementing `kpiBand.filterScope: 'table'`, use an explicit
-`POST` source for the table resource's own `/stats/group-by`. The band combines
-fixed `payload.filter` criteria with the active criteria. A conflicting field,
-an unsupported filter expression or an invalid response makes the reading
-unavailable. Suppression and truncation yield a partial reading. Keep these
-states distinct from an empty result and a measured zero.
+`POST` source for the table resource's own `/stats/group-by`. In CRUD, the band
+observes the table's effective collection `POST /filter` through
+`GenericCrudService.lastCollectionFilterRequest`. It uses the request body after
+the same schema-aware date range normalization as the table. Fixed
+`payload.filter` criteria must agree with that scope on shared fields.
 
-Verify on the consuming route that changing or clearing a table filter refreshes
-the aggregate, and that toggling a card preserves other active criteria. Check
-the order of the KPI band, scope filters and table on a ResourcePage.
+When the collection or resolved endpoint differs, a semantic collection surface
+is selected, or the table request uses API-entry headers (including a version
+header) or explicit `includeIds`, the runtime withholds the reading until it
+can establish parity. Treat conflicting criteria, unsupported filter
+expressions and invalid responses as unavailable. Suppression and truncation
+yield a partial reading. Keep these states distinct from an empty result and
+a measured zero.
+
+Use `praxis-resource-page-kpi-layout.spec.ts` and
+`praxis-kpi-band.component.spec.ts` for focused HTTP evidence. Compare the
+actual table request body to the aggregate's `filter`, including a normalized
+date range. Check that a chip clear issues one table request and preserves
+structural criteria, and that an unverified scope issues no aggregate request.
+On the consuming route, verify that toggling a card preserves other active
+criteria and that the KPI band, scope filters and table render in that order.
 
 ## Open Mode Rules
 
