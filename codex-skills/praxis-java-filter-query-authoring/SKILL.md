@@ -51,13 +51,22 @@ repository, relevant database evidence, schema projection, UI consumer, and
 focused tests. For a legacy screen, distinguish filters that affect result scope,
 sort, option dependencies, authorization, or only local presentation.
 
-Create a dedicated `GenericFilterDTO`. For every candidate criterion, record the
+Create a dedicated `GenericFilterDTO`. Before choosing filter fields, answer **Operational Persona Questions** from real operator tasks (who inspects this resource daily, what triage/audit/period questions they ask, and what decisions depend on narrowing the list) — **never** infer low filter need passively from legacy read/form screens that omitted search bars. For every candidate criterion, record the
 business question, target entity property, expected type/cardinality, predicate,
 null/empty behavior, governing scope, permitted sort, and UI/option-source
-consumer. Do not expose raw technical columns (`version`, internal hashes), but **never** produce a skeletal 2- to 4-field `FilterDTO` or limit filtering to mechanical 1:1 column mappings. Analyze the business domain and the entity relationship graph (`@ManyToOne`, `@OneToMany`, `@Embedded`) to implement:
+consumer. Do not expose raw technical columns (`version`, internal hashes), but **never** produce a skeletal 2- to 4-field `FilterDTO` or limit filtering to mechanical 1:1 column mappings. Apply the **4-Way Visible-Column Filter Triage Matrix** to every visible list/detail column and core relation:
+1. **Base-entity persisted scalar/code/text column** (searchable, non-sensitive) -> promote to `FilterDTO` (`IN` / `EQUAL`, or `LIKE` backed by PostgreSQL `pg_trgm` GIN index when substring search is offered on large tables);
+2. **Governance/masked or PII-restricted column** (`@DomainGovernance` / `MASK` / confidential financial aggregates) -> **exclude** from unrestricted filter/sort exposure or gate behind an explicit scope policy;
+3. **High-signal child/reference summary** -> expose via dotted `@Filterable(relation = "...")` or a single-field omnibox (`@Filterable(relations = {...})`) rather than raw surrogate IDs;
+4. **DTO-only / view-computed presentation helper** -> either provide an explicit `Specification` / indexed derived column (see decision tree below) or classify as non-filterable display metadata.
+
+Analyze the business domain and the entity relationship graph (`@ManyToOne`, `@OneToMany`, `@Embedded`) to implement:
 - **Unified Broad / Omnibox Search in a Single Field (`@Filterable(relations = {...})`):** In enterprise applications, users must be able to type a term in a single field (e.g. `searchTerm` / `buscaAmpla` / `identificacaoOuFamiliar`) to match across civil name, social name, surname, mother's/father's name, dependent/relative name, or document (`@Filterable(operation = FilterOperation.LIKE, relations = {"fullName", "socialName", "motherName", "fatherName", "dependents.fullName", "taxId"})`) without having to choose separate inputs for each semantic role;
-- **Multi-Operator Coverage on the Same Attribute:** combine `LIKE` + `STARTS_WITH` + `EQUAL` + `IN` on codes/names; `BETWEEN` (`DATE_RANGE`) + `ON_DATE` + `IN_LAST_DAYS` (recent events) + `IN_NEXT_DAYS` (expiring contracts/vacations/reviews radar) on dates; `BETWEEN` (`PRICE_RANGE`) + `GREATER_OR_EQUAL` + `LESS_OR_EQUAL` on amounts/quantities; `IS_NULL` / `IS_NOT_NULL` for data completeness/exception audits (e.g., missing bank account, missing manager, active/open-ended records); and `SIZE_GT` / `SIZE_EQ` / `SIZE_LT` on child collections;
-- **Cross-Entity Relational Filters:** traverse 1 to 3 relationship levels (`relation = "department.costCenter.region"`, `relation = "dependents.relationshipType"`, `relation = "assignments.status"`), plus `@CustomFields` when JSONB is present.
+- **Multi-Operator Coverage & Dual Temporal Axes:** combine `LIKE` + `STARTS_WITH` + `EQUAL` + `IN` on codes/names; `BETWEEN` (`DATE_RANGE`) + `ON_DATE` + `IN_LAST_DAYS` + `IN_NEXT_DAYS` on dates; `BETWEEN` (`PRICE_RANGE`) + `GREATER_OR_EQUAL` + `LESS_OR_EQUAL` on amounts/quantities; `IS_NULL` / `IS_NOT_NULL` for completeness/exception audits; and `SIZE_GT` / `SIZE_EQ` / `SIZE_LT` on child collections. When a domain separates **accrual/entitlement period** (`accrualPeriod`, effective validity) from **posting/processing period** (`postingPeriod`, batch/ledger run), expose both temporal axes separately and model periodic filters as `DATE_RANGE` (`List<LocalDate>` + `@UISchema(controlType = FieldControlType.DATE_RANGE, defaultGranularity = DateGranularity.MONTH | YEAR)`) instead of scalar `LESS_OR_EQUAL` cutoff dates unless a domain invariant guarantees day-01 alignment;
+- **Cross-Entity Relational & Derived-Column Decision Tree:** traverse 1 to 3 relationship levels (`relation = "department.costCenter.region"`, `relation = "dependents.relationshipType"`, `relation = "assignments.status"`), plus `@CustomFields` when JSONB is present. When filtering or sorting requires derived database state, choose cleanly:
+  - `@Formula`: only for small, side-effect-free intra-row expressions on tables with bounded cardinality; **never** embed correlated subqueries over child/history tables inside `@Formula` when the column will also be filtered or sorted at scale;
+  - PostgreSQL `GENERATED ALWAYS AS (...) STORED` (plus GIN/`btree` index): when a derived scalar/boolean flag is filtered or sorted frequently across large tables;
+  - Explicit JPA `Specification` / `@EntityGraph` / indexed predicate: when filtering depends on cross-row conditions, temporal cutoffs, or relational existence checks.
 
 Before adding a field, operator, payload form, query endpoint, or sort rule,
 classify it as `ja-suportado-so-ux`,
@@ -94,7 +103,8 @@ specification helper.
      1. **Broad search** (`primarySearch = true`, `inline = true`, `FieldControlType.SEARCH_INPUT`) when the resource has `buscaAmpla` / `searchTerm`;
      2. **Primary operational status/diagnostic** (e.g., `situacoes`, `statusIn`, `situacaoComandoSetor`) as `MULTI_SELECT` / `IN` with `optionEnum` or `optionItems` (never free-text `INPUT` for closed domains);
      3. **Primary domain classification or organizational dimension** (e.g., `tiposSetor`, `categorias`, `lotacaoIds`) — avoid spending a default inline slot on `empCodigo` when the host header already scopes the organization, or use `empCodigos` (`IN` + `multiple = true`) when consolidated cross-org filtering is needed;
-     4. **Primary temporal/validity filter** (e.g., `dataReferencia`, `competencia`, `periodoBetween`) when the resource is effective-dated or periodic.
+     4. **Primary temporal/validity filter** (e.g., `referenceDate`, `accountingPeriod`, `effectivePeriodBetween`) when the resource is effective-dated or periodic (preferring `DATE_RANGE` + `defaultGranularity = DateGranularity.MONTH | YEAR` for period ranges).
+   - **Master-detail child resources & post-redesign parity:** for child tables embedded inside master-detail tabs/drawers, curate the 2-4 discriminants that distinguish child rows (not parent header keys already pinned by the shell); coordinate with UI hosts so `alwaysVisibleFields` does not silently shadow `@Filterable(inline = true)` additions, and run a reverse-parity check after any table/column redesign (composite stacked cells or derived status badges) to confirm every searchable/discriminating element has a matching `FilterDTO` criterion.
    - **Default categorical and lookup filters to multi-select (`FilterOperation.IN` + `List<...>` + `@UISchema(multiple = true)`):** operators routinely compare or consolidate multiple statuses, types, orgs, positions, or functions at once. Keep scalar `EQUAL` only for single-identity lookups or backwards-compatible programmatic callers; expose `List<...>` + `FilterOperation.IN` + `@UISchema(multiple = true)` (`MULTI_SELECT` for static/enum options, `ENTITY_LOOKUP` / `ASYNC_SELECT` with `multiple = true` for remote options) for user-facing filtering.
 7. Build pagination through the resource query controller and `PageableBuilder`.
    Preserve the resource default sort when the request omits sorting. Test each
@@ -119,7 +129,12 @@ specification helper.
     Every criterion field must match a `@Filterable` property on the bound
     `FilterDTO`, keep `label <= 36` chars without a trailing period, use a
     lowercase `snake_case` Material Icons `icon`, and avoid deprecated raw JSON
-    `@QuickFilter(filter = "...")`.
+    `@QuickFilter(filter = "...")`. Diversify quick-filter criteria across
+    orthogonal operational axes (avoid concentrating all quick filters on a
+    single field, which triggers `quick-filter-single-field-concentration` in
+    completeness reviews), and whenever overriding collection export field
+    defaults (`exportFields()` vs. `defaultExportFields()`), cover the parity
+    against the resource response/DTO schema in a focused test.
 
 Read [predicate-and-proof-matrix.md](references/predicate-and-proof-matrix.md)
 when selecting operations, modeling aliases/ranges/relative periods, or choosing
