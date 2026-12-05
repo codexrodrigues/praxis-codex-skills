@@ -264,6 +264,19 @@ not a shortcut around semantic intent or authorization.
   fallback status. It does not authorize apply and must not be treated as terminal by clients.
 - Keep `llmDiagnostics`, thought steps, tool traces, observations, and replay audit opt-in, bounded,
   sanitized, and clearly separate from public assistant content.
+- For operational agent turn streaming (`/api/praxis/config/ai/agent/turn/stream/**`), control native
+  model thought emission with `praxis.ai.agent.stream-thoughts.mode` (`HEADINGS_ONLY` default, `OFF`,
+  `SUMMARY`), `.max-headings-per-round`, and `.min-emit-interval-ms`. `AgentThoughtStreamCoalescer`
+  must only promote `**...**` headings at line start (`atLineStart`), hold incomplete lines until `\n`
+  or successful `finishRound()`, mask PII via `TurnScopedPiiVault` + `AiSensitiveDataRedactor`,
+  suppress streaming fail-closed when the turn is tainted or `ModelArmor` outbound inspection is active
+  under `ENFORCE`, and clear `seenHeadings`/`emittedHeadings`/`atLineStart` completely on
+  `onStreamReset()` (never calling `finishRound()` on error or cancellation). Pair `progress` and
+  `thought.step` emission with cached resource catalog labels (`detailLabel`, `targetLabel`,
+  `pageRange`) and SSE anti-buffering response headers (`Cache-Control: no-cache, no-transform`,
+  `X-Accel-Buffering: no`). Empirically, Gemini's native `includeThoughts` summarizer outputs English
+  headings regardless of PT-BR instructions: keep `HEADINGS_ONLY` as the balanced default, use `OFF`
+  for 100% PT-BR tool/stage progress, and reserve `SUMMARY` for diagnostic use only.
 
 ## Aderence Inventory
 

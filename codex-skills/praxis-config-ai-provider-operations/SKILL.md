@@ -66,7 +66,12 @@ deployment variables, and the exact live-gate workflow or script.
   DTOs, ordinary logs, or canonical error messages.
 - Retries and fallbacks are bounded. Cancellation must reach the provider path
   and the turn lifecycle; do not start a replacement call after a terminal
-  cancel or duplicate a paid call after an accepted result.
+  cancel or duplicate a paid call after an accepted result. On streaming tool
+  gateways (`GoogleGenAiAgentToolGateway` with `generateContentStream` and
+  `includeThoughts`), preserve whitespace-only text pieces (`!piece.isEmpty()`),
+  retain `thoughtSignature` and `functionCall` parts accurately, poll
+  `AgentModelStreamListener.isCancelled()` cooperatively per chunk, and invoke
+  `onStreamReset()` before any fallback attempt so partial round state never leaks.
 - Provider retry guidance is a lower bound, not a polling hint. Do not retry
   before it. If the guided delay exceeds the bounded inline retry window,
   persist the typed terminal attempt with its safe `retryAfter` instead of
