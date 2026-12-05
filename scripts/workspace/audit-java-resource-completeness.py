@@ -36,6 +36,8 @@ from java_resource_audit import (
     micro_visualization_properties,
     reactive_determination_count,
     reactive_determination_issues,
+    quick_filter_concentration_issues,
+    filter_query_advisories,
     masked_java,
     end_delimiter,
 )
@@ -431,6 +433,7 @@ def main() -> int:
         help="Minimum reading coverage %% (default: 100; cannot weaken accountability)",
     )
     parser.add_argument("--require-runtime-evidence", action="store_true", help="Also require fresh hashed receipts for operational/consumer/parity gates")
+    parser.add_argument("--fail-on-advisories", action="store_true", help="Treat filter/granularity/query advisories as failures")
     parser.add_argument("--evidence-manifest", type=Path, default=None, help="Default: <host>/docs/evidence/runtime-gates.json")
     args = parser.parse_args()
     if args.min_dto_coverage != 100.0:
@@ -484,6 +487,7 @@ def main() -> int:
     failures: List[str] = []
     unmapped_details: List[Tuple[str, str, List[str]]] = []
     editorial_details: List[Tuple[str, List[str]]] = []
+    advisory_details: List[Tuple[str, List[str]]] = []
 
     for ctrl in controllers:
         t_args = ctrl.controller_type_args
@@ -752,6 +756,12 @@ def main() -> int:
             row_issues.append("0 semantic capabilities")
         if res_editorial_issues:
             row_issues.append(f"{len(res_editorial_issues)} @UISchema editorial issues")
+        row_issues.extend(quick_filter_concentration_issues(combined_sources))
+        res_advisories = filter_query_advisories(entity_all_fields, filter_all_fields)
+        if res_advisories:
+            advisory_details.append((res_label, res_advisories))
+            if args.fail_on_advisories:
+                row_issues.extend(res_advisories)
 
         row_issues.extend(bulk_issues)
         if writable_resource and total_ent_biz >= 15 and (bulk_editable_count < 1 or bulk_operation_count < 1):
@@ -805,6 +815,15 @@ def main() -> int:
                 print(f"  - `{iss}`")
             if len(issues) > 12:
                 print(f"  - ... and {len(issues) - 12} more")
+
+    if advisory_details:
+        print("\n## 3b. Filter, Granularity & Query Advisories")
+        for res_label, advs in advisory_details:
+            print(f"- **`{res_label}`** ({len(advs)} advisories):")
+            for adv in advs[:12]:
+                print(f"  - `{adv}`")
+            if len(advs) > 12:
+                print(f"  - ... and {len(advs) - 12} more")
 
     if args.require_runtime_evidence:
         manifest = args.evidence_manifest or args.project_dir / "docs/evidence/runtime-gates.json"

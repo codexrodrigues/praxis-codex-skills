@@ -152,6 +152,7 @@ class AngularHostCompletenessTests(unittest.TestCase):
             )
             checks, routes = ANGULAR.evaluate_host(Path(tmp), expected_routes=2)
             self.assertEqual(routes, 2)
+            self.assertEqual(len(checks), 11)
             self.assertTrue(all(c["passed"] for c in checks), checks)
 
     def test_custom_surface_opener_and_low_routes_fail(self) -> None:
@@ -167,6 +168,57 @@ class AngularHostCompletenessTests(unittest.TestCase):
             by_id = {c["id"]: c for c in checks}
             self.assertFalse(by_id[2]["passed"])
             self.assertFalse(by_id[6]["passed"])
+
+    def test_inline_filter_parity_granularity_duplicates_and_tenant_advisories(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ui_src = root / "ui" / "src" / "app"
+            ui_src.mkdir(parents=True)
+            be_src = root / "be" / "src" / "main" / "java" / "demo"
+            be_src.mkdir(parents=True)
+            (be_src / "ItemFilterDTO.java").write_text(
+                "public class ItemFilterDTO { private @Nullable String searchTerm; private @Nullable Integer empCodigo; }\n"
+                "public record GraphFilterDTO(@Nullable String unitCode) {}\n",
+                encoding="utf-8",
+            )
+            (ui_src / "catalog.ts").write_text(
+                """
+                export const CFG = {
+                  inlineFilterFields: ['searchTerm', 'empCodigo', 'ghostField'],
+                  alwaysVisibleFields: ['unitCode', 'unitCode'],
+                  overrides: { period: { defaultGranularity: 'quarter' } }
+                };
+                """,
+                encoding="utf-8",
+            )
+            checks, _ = ANGULAR.evaluate_host(root / "ui", backend_root=root / "be", fail_on_advisories=False)
+            c11 = next(c for c in checks if c["id"] == 11)
+            self.assertFalse(c11["passed"])
+            self.assertIn("ghostField", str(c11["detail"]))
+            self.assertIn("duplicate alwaysVisibleFields", str(c11["detail"]))
+            self.assertIn("invalid defaultGranularity 'quarter'", str(c11["detail"]))
+            self.assertEqual(len(c11["advisories"]), 1)
+
+            # Valid config passes with tenant advisory by default, and fails when fail_on_advisories=True
+            (ui_src / "catalog.ts").write_text(
+                """
+                export const CFG = {
+                  inlineFilterFields: ['searchTerm', 'empCodigo'],
+                  alwaysVisibleFields: ['unitCode'],
+                  overrides: { period: { defaultGranularity: 'month' } }
+                };
+                """,
+                encoding="utf-8",
+            )
+            checks_ok, _ = ANGULAR.evaluate_host(root / "ui", backend_root=root / "be", fail_on_advisories=False)
+            c11_ok = next(c for c in checks_ok if c["id"] == 11)
+            self.assertTrue(c11_ok["passed"], c11_ok)
+            self.assertEqual(len(c11_ok["advisories"]), 1)
+
+            checks_strict, _ = ANGULAR.evaluate_host(root / "ui", backend_root=root / "be", fail_on_advisories=True)
+            c11_strict = next(c for c in checks_strict if c["id"] == 11)
+            self.assertFalse(c11_strict["passed"])
+            self.assertIn("empCodigo", str(c11_strict["detail"]))
 
 
 if __name__ == "__main__":
