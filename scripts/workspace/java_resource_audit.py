@@ -127,6 +127,15 @@ def relationship_key_fields(entity_fields):
             if any(column in joins for column in re.findall(r'@(?:\w+\.)*Column\s*\([^)]*?\bname\s*=\s*"([^"]+)"', annotations))}
 
 
+ALLOWED_DATE_GRANULARITIES = {"AUTO", "DAY", "MONTH", "YEAR"}
+COMPATIBLE_GRANULARITY_CONTROLS = {"DATE_PICKER", "DATE_RANGE", "INLINE_DATE", "INLINE_DATE_RANGE"}
+INCOMPATIBLE_DATETIME_TYPES = {"LocalDateTime", "Instant", "OffsetDateTime", "ZonedDateTime"}
+PERIODIC_FIELD_RE = re.compile(
+    r"(?:competencia|mesAno|accountingPeriod|accrualPeriod|postingPeriod|billingPeriod|payrollPeriod)",
+    re.I,
+)
+
+
 def presentation_issues(type_, field, annotations, foreign_keys=()):
     mask = masked_java(annotations)
     m = re.search(r'@(?:[\w.]+\.)?UISchema\s*\(', mask)
@@ -135,6 +144,7 @@ def presentation_issues(type_, field, annotations, foreign_keys=()):
     start = mask.find("(", m.start())
     end = end_delimiter(mask, start, "(", ")")
     body = annotations[start + 1 : end] if end >= 0 else ""
+    body_mask = masked_java(body)
     reference = "@ResourceReference" in annotations or bool(re.search(r'@(?:[\w.]+\.)?ResourceReference\b', annotations))
     semantic = type_ in {"LocalDate", "LocalDateTime", "BigDecimal", "java.math.BigDecimal"} or field in foreign_keys or reference and "ENTITY_LOOKUP" in body
     issues = []
@@ -150,7 +160,110 @@ def presentation_issues(type_, field, annotations, foreign_keys=()):
         issues.append(f"{field}: scalar date requires a date control")
     if type_ == "List<LocalDate>" and "DATE_RANGE" not in body:
         issues.append(f"{field}: date interval requires DATE_RANGE")
+    if re.search(r'\btype\s*=\s*(?:[\w.]+\.)?FieldControlType\.', body_mask):
+        issues.append(f"{field}: @UISchema uses type=FieldControlType.* instead of controlType=...")
+    gran_m = re.search(r'\bdefaultGranularity\s*=\s*(?:[\w.]+\.)?(?:DateGranularity\.)?([A-Za-z0-9_]+)\b', body_mask)
+    if gran_m:
+        gran_val = gran_m.group(1)
+        if gran_val not in ALLOWED_DATE_GRANULARITIES:
+            issues.append(f"{field}: invalid DateGranularity.{gran_val} (allowed: AUTO, DAY, MONTH, YEAR)")
+        elif gran_val != "AUTO":
+            ct_m = re.search(r'\bcontrolType\s*=\s*(?:[\w.]+\.)?FieldControlType\.([A-Z0-9_]+)\b', body_mask)
+            simple_type = type_.split(".")[-1] if "<" not in type_ else type_
+            dt_incompatible = simple_type in INCOMPATIBLE_DATETIME_TYPES or any(
+                dt in type_ for dt in INCOMPATIBLE_DATETIME_TYPES
+            )
+            ct_incompatible = bool(ct_m and ct_m.group(1) != "AUTO" and ct_m.group(1) not in COMPATIBLE_GRANULARITY_CONTROLS)
+            if dt_incompatible or ct_incompatible:
+                issues.append(
+                    f"{field}: defaultGranularity={gran_val} requires DATE_PICKER/DATE_RANGE/INLINE_DATE/INLINE_DATE_RANGE on date-only field"
+                )
     return issues
+
+
+def quick_filter_concentration_issues(combined_sources):
+    """Flag >= 3 typed @QuickFilter declarations that all target the exact same criterion field."""
+    mask = masked_java(combined_sources)
+    typed_field_sets = []
+    for match in re.finditer(r'@(?:[\w.]+\.)?QuickFilter\s*\(', mask):
+        start = mask.find("(", match.start())
+        end = end_delimiter(mask, start, "(", ")")
+        if end < 0:
+            continue
+        body = combined_sources[start + 1 : end]
+        body_mask = masked_java(body)
+        if not re.search(r'\bcriteria\s*=', body_mask):
+            continue
+        qf_fields = set()
+        for crit_m in re.finditer(r'@(?:[\w.]+\.)?FilterCriterion\s*\(', body_mask):
+            c_start = body_mask.find("(", crit_m.start())
+            c_end = end_delimiter(body_mask, c_start, "(", ")")
+            if c_end < 0:
+                continue
+            crit_body = body[c_start + 1 : c_end]
+            for fld_m in re.finditer(r'\bfield\s*=\s*"([^"]+)"', crit_body):
+                if fld_m.group(1).strip():
+                    qf_fields.add(fld_m.group(1).strip())
+        if qf_fields:
+            typed_field_sets.append(qf_fields)
+    if len(typed_field_sets) >= 3:
+        union_fields = set().union(*typed_field_sets)
+        if len(union_fields) == 1:
+            only_field = next(iter(union_fields))
+            return [
+                f"QuickFilter single-field concentration: all {len(typed_field_sets)} typed @QuickFilter declarations target '{only_field}'"
+            ]
+    return []
+
+
+def filter_query_advisories(entity_fields, filter_fields):
+    """Return non-blocking advisories for SELECT @Formula filters, periodic granularity, and absent inline filters."""
+    formula_select_fields = set()
+    for _, ent_field, ent_ann in entity_fields:
+        ann_mask = masked_java(ent_ann)
+        for f_m in re.finditer(r'@(?:[\w.]+\.)?Formula\s*\(', ann_mask):
+            f_start = ann_mask.find("(", f_m.start())
+            f_end = end_delimiter(ann_mask, f_start, "(", ")")
+            if f_end >= 0 and re.search(r'\bSELECT\b', ent_ann[f_start + 1 : f_end], re.I):
+                formula_select_fields.add(ent_field)
+                break
+
+    advisories = []
+    filterable_count = 0
+    inline_true_count = 0
+    for f_type, f_name, f_ann in filter_fields:
+        ann_mask = masked_java(f_ann)
+        filt_m = re.search(r'@(?:[\w.]+\.)?Filterable\b(?:\s*\()?', ann_mask)
+        if not filt_m:
+            continue
+        filterable_count += 1
+        filt_body = ""
+        if filt_m.group(0).endswith("("):
+            p_start = ann_mask.find("(", filt_m.start())
+            p_end = end_delimiter(ann_mask, p_start, "(", ")")
+            if p_end >= 0:
+                filt_body = f_ann[p_start + 1 : p_end]
+        if re.search(r'\binline\s*=\s*true\b', masked_java(filt_body)):
+            inline_true_count += 1
+
+        rel_m = re.search(r'\brelation\s*=\s*"([^"]+)"', filt_body)
+        target = rel_m.group(1) if rel_m else f_name
+        if target in formula_select_fields:
+            advisories.append(
+                f"{f_name}: [formula-subquery-filtered] targets @Formula SELECT subquery field '{target}'; prefer GENERATED STORED column or Specification"
+            )
+
+        if PERIODIC_FIELD_RE.search(f_name) and ("List<LocalDate>" in f_type or "DATE_RANGE" in ann_mask):
+            if not re.search(r'\bdefaultGranularity\b', ann_mask):
+                advisories.append(
+                    f"{f_name}: [periodic-date-range-missing-granularity] periodic DATE_RANGE filter should declare @UISchema(defaultGranularity = DateGranularity.MONTH | YEAR)"
+                )
+
+    if filterable_count >= 5 and inline_true_count == 0:
+        advisories.append(
+            f"FilterDTO: [inline-filter-absent] {filterable_count} @Filterable fields have 0 inline=true declarations"
+        )
+    return advisories
 
 
 def resource_fact_editorial_issues(source, owner_name):

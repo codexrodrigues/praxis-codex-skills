@@ -30,6 +30,8 @@ from java_resource_audit import (
     micro_visualization_properties,
     reactive_determination_count,
     reactive_determination_issues,
+    quick_filter_concentration_issues,
+    filter_query_advisories,
 )
 
 
@@ -321,6 +323,83 @@ class CompletenessRegression(unittest.TestCase):
         self.assertEqual(reactive_determination_issues({"DetCfg":cfg}), [])
         bad_cfg=info("BadCfg",'class BadCfg { void p(){ new ReactiveDeterminationOutputBinding("noSlash", "/ok"); } }')
         self.assertEqual(len(reactive_determination_issues({"BadCfg":bad_cfg})), 1)
+
+    def test_date_granularity_and_control_type_presentation_checks(self):
+        ok_range = presentation_issues(
+            "List<LocalDate>",
+            "accrualPeriod",
+            '@UISchema(label="Periodo",type=FieldDataType.DATE,controlType=FieldControlType.DATE_RANGE,defaultGranularity=DateGranularity.MONTH,icon="date_range")',
+        )
+        self.assertEqual(ok_range, [])
+        bad_quarter = presentation_issues(
+            "LocalDate",
+            "refDate",
+            '@UISchema(label="Data",type=FieldDataType.DATE,controlType=FieldControlType.DATE_PICKER,defaultGranularity=DateGranularity.QUARTER,icon="event")',
+        )
+        self.assertTrue(any("DateGranularity.QUARTER" in i for i in bad_quarter), bad_quarter)
+        bad_dt = presentation_issues(
+            "LocalDateTime",
+            "createdAt",
+            '@UISchema(label="Criado",type=FieldDataType.DATE,controlType=FieldControlType.DATE_TIME_PICKER,defaultGranularity=DateGranularity.MONTH,icon="schedule")',
+        )
+        self.assertTrue(any("defaultGranularity=MONTH" in i for i in bad_dt), bad_dt)
+        bad_ct = presentation_issues(
+            "LocalDate",
+            "periodStart",
+            '@UISchema(label="Inicio",type=FieldDataType.DATE,controlType=FieldControlType.INPUT,defaultGranularity=DateGranularity.YEAR,icon="event")',
+        )
+        self.assertTrue(any("defaultGranularity=YEAR" in i for i in bad_ct), bad_ct)
+        bad_type_attr = presentation_issues(
+            "List<LocalDate>",
+            "period",
+            '@UISchema(label="Periodo",type=FieldControlType.DATE_RANGE,controlType=FieldControlType.DATE_RANGE,icon="date_range")',
+        )
+        self.assertTrue(any("type=FieldControlType.*" in i for i in bad_type_attr), bad_type_attr)
+
+    def test_quick_filter_single_field_concentration_detection(self):
+        concentrated = '''
+        @ApiResource(resourceKey="demo.items", quickFilters={
+            @QuickFilter(id="a", criteria={@FilterCriterion(field="statusIn", values={"OPEN"})}),
+            @QuickFilter(id="b", criteria={@FilterCriterion(field="statusIn", values={"PENDING"})}),
+            @QuickFilter(id="c", criteria={@FilterCriterion(field="statusIn", values={"CLOSED"})})
+        })
+        '''
+        self.assertEqual(len(quick_filter_concentration_issues(concentrated)), 1)
+        diverse = concentrated.replace('field="statusIn", values={"CLOSED"}', 'field="overdueOnly", boolValue={true}')
+        self.assertEqual(quick_filter_concentration_issues(diverse), [])
+        only_two = '''
+        @ApiResource(resourceKey="demo.items", quickFilters={
+            @QuickFilter(id="a", criteria={@FilterCriterion(field="statusIn", values={"OPEN"})}),
+            @QuickFilter(id="b", criteria={@FilterCriterion(field="statusIn", values={"CLOSED"})})
+        })
+        '''
+        self.assertEqual(quick_filter_concentration_issues(only_two), [])
+
+    def test_filter_query_advisories_and_fail_on_advisories_flag(self):
+        ent_fields = [
+            ("String", "computedName", '@Formula("(SELECT p.name FROM parent p WHERE p.id = parent_id)")'),
+        ]
+        filt_fields = [
+            ("String", "parentComputed", '@Filterable(operation=FilterOperation.LIKE, relation="computedName") @UISchema(label="Nome")'),
+            ("List<LocalDate>", "accountingPeriod", '@Filterable(operation=FilterOperation.BETWEEN) @UISchema(label="Periodo", controlType=FieldControlType.DATE_RANGE)'),
+            ("String", "code", '@Filterable(operation=FilterOperation.EQUAL) @UISchema(label="Codigo")'),
+            ("String", "status", '@Filterable(operation=FilterOperation.IN) @UISchema(label="Status")'),
+            ("String", "unit", '@Filterable(operation=FilterOperation.IN) @UISchema(label="Unidade")'),
+        ]
+        advs = filter_query_advisories(ent_fields, filt_fields)
+        joined = "\n".join(advs)
+        self.assertIn("[formula-subquery-filtered]", joined)
+        self.assertIn("[periodic-date-range-missing-granularity]", joined)
+        self.assertIn("[inline-filter-absent]", joined)
+
+        res_default = self.fixture_audit(True)
+        self.assertEqual(res_default.returncode, 0, res_default.stdout + res_default.stderr)
+        self.assertIn("## 3b. Filter, Granularity & Query Advisories", res_default.stdout)
+        self.assertIn("[inline-filter-absent]", res_default.stdout)
+
+        res_strict_adv = self.fixture_audit(True, extra_args=("--fail-on-advisories",))
+        self.assertEqual(res_strict_adv.returncode, 1, res_strict_adv.stdout + res_strict_adv.stderr)
+        self.assertIn("[inline-filter-absent]", res_strict_adv.stdout)
 
 if __name__=="__main__":
     unittest.main()
