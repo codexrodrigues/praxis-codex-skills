@@ -98,6 +98,7 @@ Runtime drawer bridge:
 - `providePraxisSurfaceDrawerBridge()` adapts `BaseSidePanelService.openHost(...)` to `SURFACE_DRAWER_BRIDGE`.
 - It uses scope `surface-drawer`, `SurfaceDrawerComponent`, and neutral runtime chrome.
 - It injects `context.surfaceRuntime` into hosted content, exposing `closed$`, `result$`, `close`, `emitResult`, `updateTitle`, and `updateSize`.
+- `surfaceRuntime.updateSize(size, { persist?, source?: 'auto' | 'user' })` must distinguish automatic sizing (`source: 'auto'`) from explicit user/caller sizing: ignore `'auto'` resizes when the active frame has an explicit width (tracked per navigation frame via `frameExplicitWidthStack`), when the root frame restored a persisted width (`clampedPersistedWidth`), or after `userResized`; frame width transitions (`prepareFrameWidthTransition`) must roll back stack pushes if child content creation (`createContent`) throws.
 - It publishes hosted `rowClick` and `selectionChange` outputs through `result$` using result envelopes with `type`, `data`, `output`, and `payload`.
 - It must not show authoring footer/status text such as Apply or Save & Close.
 - Treat `context.surfaceRuntime`, `result$`, `rowClick`, and `selectionChange` as runtime interaction
