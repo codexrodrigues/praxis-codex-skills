@@ -256,7 +256,7 @@ Governed metadata:
 - `selectionPolicy`: allowed/blocked statuses or selectable flag.
 - `capabilities`: at least filter and by-ids support; detail/create/edit only when true.
 - `detail`: route, href, or surface metadata when detail navigation is supported.
-- `display`: preset, usage, density, selected layout, result layout, rich fields and badges.
+- `display`: preset, usage, density, selected layout, result layout, rich fields and badges (`praxis-metadata-starter#348` adds `statusToneMap`, `quickViewActionLabel`, `actions.showQuickView`, `"muted"` tone, and `LookupDisplayFieldDescriptor` boolean metadata `labelTrue`/`labelFalse`/`toneTrue`/`toneFalse` emitted by `EntityLookupOptionMapper.buildDisplayFields()` into `OptionDTO.extra.richFields` with locale-neutral wire values). `LookupDisplayFieldDescriptor.inferPresentation()` / `resolveFromDtoField()` prioritizes `"datetime"` for `LocalDateTime`, `OffsetDateTime`, `Instant`, and `ZonedDateTime` ahead of `FieldDataType.DATE` while honoring explicit `@UISchema(tone = ...)`, and `LookupDisplayDescriptor.directoryFromDto(dtoClass, primaryPropertyPath, descriptionPropertyPaths, showStatus, statusLabelMap, statusToneMap)` supplies status tones for directory lookups.
 - `filtering`: advanced filters/sort options when the backend owns operators and serialization.
   Declare `searchStrategies` explicitly using supported strategies (`"code"`, `"text"`, and
   `"normalized-document"` for punctuation-insensitive matching on tax IDs/CPF/CNPJ/registration
