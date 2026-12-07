@@ -69,6 +69,12 @@ Instead of hand-coding custom workspace AI drawers, route-action dispatchers, or
 - Legacy snapshot fallback (`/patch` after a stream transport/schema failure) is compatibility materialization, not a second canonical decision route. It may show a clear snapshot/fallback badge and detail, but must not run after authorization/probe expiry failures, must not bypass stream auth/tenant scope, and must not make progress events or stale stream state applicable.
 - The shell may render quick-reply labels, descriptions, badges, and details, but only structured quick-reply payloads (`value`, `canonicalAction`, `semanticDecision`, `contextHints`, diagnostics) may continue a turn. Never parse rendered labels, status text, or diagnostic text back into intent.
 
+### Conversational Selection Protocol (`praxis.assistant-selection/v1`)
+
+- Negotiate `supportsSelectionRequests: true` via `buildOperationalAgentClientCapabilities(...)`. When enabled, `PraxisAiSelectionCardComponent` + `PraxisAiSelectionExpandDialogComponent` (sharing `AssistantSelectionDraftController`) render `type: "selection-request"` blocks across `chips`, `cards`, `carousel`, `selection-list`, and `compact-parameters`, including inferred pre-fills (`preselected`, `inferred`, `prefillNote`) and `refine` exclusions/priorities (`refinementDepth < maxRefinements`).
+- Enforce single-use CAS and retry safety on `selection-submit`: lock the source card on `201 stream-started` (`resolved` for `confirm`, `refined` for `refine`), sync both `selectionStatus` and `state`, and avoid overwriting the last user-prompt retry buffer on selection turns so subsequent `retryLastTurn()` replays the original user question rather than resending a consumed `selectionId`. Keep pre-201 HTTP `400` `ProblemDetail` errors inline in `selectionError` (`draft` state) without duplicating `errorText`; map `409 SELECTION_OFFER_EXPIRED` to `expired` and `409 SELECTION_ALREADY_CONSUMED` to `superseded`; mark open `draft` blocks `superseded` (while preserving already `resolved`/`expired` blocks) on free-text submits.
+- Enforce Zero-PII & post-reload (F5) rehydration: strip `defaultValue` from `sensitive: true` parameter fields, mask sensitive receipts/chips as `•••` (including colonless sensitive chips), trigger zero-retention purge in `AssistantHistoryService` on sensitive/sovereign classifications, and reconcile against `GET /api/praxis/config/ai/agent/selections?sessionId=...` **before** applying local clock expiration (`needsSelectionOfferReconciliation` + `WorkspaceAssistantOrchestratorService.reconcileSelectionOffers` / `applySelectionOfferSnapshotsToMessages` + host `AssistantHistoryService` wiring via `onSelectionReconciled`). Persist Escape Hatch dismiss via `POST /api/praxis/config/ai/agent/selections/{selectionId}/dismiss` (hydrating the server receipt on `200`, reconciling on `409`, or reverting cleanly on network errors).
+
 ## Validation
 
 Use focused checks:
@@ -76,7 +82,7 @@ Use focused checks:
 - backend payload/endpoints: `ai-backend-api.service.spec.ts`
 - streaming/turns: `agentic-authoring-turn-client.service.spec.ts` and orchestrator specs
 - history scope/redaction: `assistant-history.service.spec.ts`
-- assistant UX: `assistant-shell.component.spec.ts`, `ai-assistant.component.spec.ts`, session host/dock specs
+- assistant UX: `assistant-shell.component.spec.ts`, `ai-assistant.component.spec.ts`, `assistant-selection-card.component.spec.ts`, `assistant-selection-expand-dialog.component.spec.ts`, session host/dock specs
 - contracts: generated contract specs and response validator specs
 - public API changes: build `praxis-ai` and at least one direct consumer when feasible
 
