@@ -9,6 +9,7 @@ Use this reference when choosing `@UISchema` metadata for DTO fields that publis
 - [Groups And Order](#groups-and-order)
 - [Control Selection](#control-selection)
 - [Presentation Presets](#presentation-presets)
+- [Typed x-ui Sibling Annotations (8.0.0-rc.217+)](#typed-x-ui-sibling-annotations-800-rc217)
 - [Declarative MicroVisualization](#declarative-microvisualization)
 - [Layout And Value Presentation](#layout-and-value-presentation)
 - [Semantic Formatting Decision](#semantic-formatting-decision)
@@ -263,13 +264,7 @@ it has `icon`, `helpText`, `FieldDataType.TEXT`, `controlType = INPUT`, or a dom
 Those keys improve schema and detail/form presentation, but they do not by themselves configure a
 table renderer.
 
-Use canonical `x-ui.presentation` for read-only/list rich cells. The supported semantic presenters
-include `chip`, `badge`, `status`, and `iconValue`; `iconValue` may define `prefix`/`suffix` so
-codes can render as `#099` while preserving the raw value for sorting, filtering, export, and
-persistence. `valuePresentation` remains reserved for scalar value formatting, not for visual
-wrappers such as chips or badges. If the target starter/runtime version does not yet publish or
-consume `x-ui.presentation`, record a Praxis table/schema presentation gap instead of adding
-host-only column renderers as the migration pattern.
+Use `@UiPresentation` (`org.praxisplatform.uischema.annotation.UiPresentation`, `8.0.0-rc.217+`) as the typed primary path for `x-ui.presentation.*` on read-only/list rich cells, falling back to `extraProperties` only on older starter versions or for dynamic JsonLogic `presentationRules`. The supported semantic presenters include `chip`, `badge`, `status`, and `iconValue`; `iconValue` may define `prefix`/`suffix` so codes can render as `#099` while preserving the raw value for sorting, filtering, export, and persistence. `valuePresentation` remains reserved for scalar value formatting (automatically promoted to `type = "currency"` when scalar numeric fields publish `x-ui.currency` via `@UiFormat`), not for visual wrappers such as chips or badges. If the target starter/runtime version does not yet publish or consume `x-ui.presentation`, record a Praxis table/schema presentation gap instead of adding host-only column renderers as the migration pattern.
 
 Classify the information before choosing Java type and `@UISchema` formatting:
 
@@ -313,13 +308,7 @@ Use direct `@UISchema` attributes first:
   currency, or percent according to the resolved starter enum. Temporal enum values in the schema
   are not proof that `numericFormat` is the correct table-display path for dates or times.
 
-When the desired scalar display is supported by `x-ui.valuePresentation` but not by a direct
-`@UISchema` attribute, use `extraProperties` only for public schema keys that exist in
-`x-ui-field.schema.json`, normally `valuePresentation.type`, `valuePresentation.style`, and
-`valuePresentation.format`. Nested `valuePresentation.currency` or `valuePresentation.number`
-objects are open schema objects; use nested keys only when the target runtime/docs prove the exact
-contract or after a platform contract change. Never hide table-only formatting in private
-`custom.*` keys when the problem is a domain presentation semantics issue.
+When scalar formatting or `x-ui.valuePresentation` is needed, use typed `@UiFormat` (e.g., `locale`, `displayFormat`, `currency`, `currencyPosition`, `showCurrencySymbol`, `decimalPlaces`, `allowNegative`, which also promotes `valuePresentation.type = "currency"` on scalar numeric fields) and direct `@UISchema` attributes first. Use `extraProperties` only for public `x-ui-field.schema.json` keys without typed annotations (such as explicit `valuePresentation.style` or `valuePresentation.format`). Nested `valuePresentation.currency` or `valuePresentation.number` objects are open schema objects; use nested keys only when the target runtime/docs prove the exact contract or after a platform contract change. Never hide table-only formatting in private `custom.*` keys when the problem is a domain presentation semantics issue.
 
 In the canonical Angular runtime, textual `x-ui.mask` values using `0`, `#`, `9`, `X`, or `x`
 tokens are mapped to table column `format` and rendered as textual formatting by `@praxisui/table`.
@@ -446,12 +435,21 @@ Keep UI hints aligned with Bean Validation:
 - `@NotBlank`/`@NotNull` -> `required = true` when the UI should enforce it.
 - `@Size(max = n)` -> `maxLength = n`.
 - `@Pattern` -> compatible `mask` or `patternMessage` when the UI can help.
-- dates in PT-BR forms may use `mask = "dd/MM/yyyy"` and explicit locale/display format through
-  `extraProperties` when the runtime supports those keys.
-- currency fields should define numeric format and min/scale when the domain requires it.
+- dates in PT-BR forms may use `@UiFormat(locale = "pt-BR", displayFormat = "dd/MM/yyyy")` (or a host `@BrDate` stereotype) paired with `mask = "dd/MM/yyyy"` when masked text entry is also desired; avoid `extraProperties` when `@UiFormat` is available.
+- currency fields should declare `@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)` (or a host `@BrlCurrency` stereotype) alongside numeric format/control type and min/scale when the domain requires it.
 
-Use `extraProperties` sparingly for public `custom.*` or runtime-supported keys. Never put private
-provider, SQL, adapter, endpoint secret, package name, or cache details there.
+Use `extraProperties` sparingly only for public `x-ui` keys without a typed annotation or supported `custom.*` runtime extensions. Never put private provider, SQL, adapter, endpoint secret, package name, or cache details there, and never duplicate typed `@Ui*` keys in `extraProperties`.
+
+## Typed x-ui Sibling Annotations (8.0.0-rc.217+)
+
+Prefer the five composable sibling annotations in `org.praxisplatform.uischema.annotation` (`@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})`) instead of untyped `@UISchema(extraProperties = ...)` (see `TYPED-XUI-ANNOTATIONS-GUIDE.md`):
+
+- **Meta-annotation Stereotypes & Precedence:** Host stereotypes (e.g. `@BrlCurrency`, `@BrDate`) compose via meta-annotations and merge per attribute through `ResolverUtils.getAnnotationsInPrecedenceOrder(...)`: deep stereotype defaults < direct field annotation overrides < `extraProperties` escape hatch (declaring the same key in both a typed `@Ui*` annotation and `extraProperties` fails with `ERROR` `*-extra-property-conflict`).
+- **`@UiFormat`:** Declares `locale`, `displayFormat`, `currency`, `currencyPosition` (`CurrencyPosition`), `showCurrencySymbol`, `decimalPlaces`, and `allowNegative` on scalar or range fields. Scalar numeric fields with `currency` auto-promote `x-ui.valuePresentation.type = "currency"` without mutating array-backed ranges; `FilterFieldMetadataInheritanceSupport` inherits omitted `@UiFormat` keys onto compatible `FilterDTO` predicates (`BETWEEN`, `GREATER_OR_EQUAL`, `LESS_OR_EQUAL`, `EQUAL`, `ON_DATE`) while skipping `LIKE`, boolean, cardinality, and relative-day filters.
+- **`@UiPresentation`:** Declares `presenter` (`PresentationPresenter`), `appearance` (`PresentationAppearance`), `tone` (`PresentationTone`), `icon`, `label`, `prefix`, `suffix`, `badge`, `tooltip`, `iconTrue`/`iconFalse`/`labelTrue`/`labelFalse`/`toneTrue`/`toneFalse`, and `copyable`/`details`/`expandable`/`linkable`. Merges non-destructively into `x-ui.presentation` (preserving `@MicroVisualization` and `@UISchema` defaults), validates lowercase `snake_case` icons (`uipresentation-icon-invalid`), and participates in `presentation-icon-affix-redundant` checks.
+- **`@UiRange`:** Declares `panelTitle`, `panelIcon`, `panelIconColor`, `showAnchors`/`showTicks` (`UiAutoBoolean` supporting `"auto"`), `showMarks`, `showInlineInputs`, `showOperatorModes`, `operatorModes` (`RangeOperatorMode`), `defaultOperatorMode`, `sliderStep`, `shiftStep`, `minDistance`, `maxDistance`, `requireTwoBounds`, input/bound labels (`inputMinLabel`, `inputMaxLabel`, `inputExactLabel`, `startLabel`, `endLabel`), `quickPresetsAuto`/`quickPresetsLabels`, `presets` (`@UiRangePreset` using `min`/`max`/`value`/`mode`), `marks` (`@UiRangeMark`), and `semanticBands` (`@UiRangeBand` using 5-tone `RangeSemanticTone`). Continuous controls (`RANGE_SLIDER`, `INLINE_RANGE`) must not declare `operatorModes`, `defaultOperatorMode`, or `showOperatorModes`.
+- **`@UiDateRange` & `DateRangeShortcutProvider` SPI:** Declares static `builtInShortcuts` (`DateRangeBuiltInShortcut`), `presets` (`@UiDateRangePreset`), `presetPlacement` (`DateRangePresetPlacement`), `quickPresetsEnabled`, `quickPresetsMaxVisible`, and `quickPresetsPosition` (`DateRangePresetsPosition`). Avoid `quickPresetsEnabled`/`quickPresetsPosition` on non-inline `DATE_RANGE`/`DATE_TIME_RANGE` (`uidaterange-inline-options-on-non-inline-control`). For clock- or tenant-dependent periods, implement `DateRangeShortcutProvider` (`referenceDate(ZoneId)`, `withOrder`, `withPlacement`) in `/schemas/filtered` instead of baking dates into `CustomOpenApiResolver`.
+- **`@UiInlineOverlay`:** Orthogonally configures `applyMode` (`DateRangeOverlayApplyMode`) and `applyAction`/`cancelAction`/`clearAction` (`@UiOverlayAction`, `OverlayActionAppearance`, `OverlayActionColorRole`) on **any** `INLINE_*` control (`uiinlineoverlay-incompatible-control` on non-inline controls).
 
 ## Declarative MicroVisualization
 

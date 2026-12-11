@@ -10,7 +10,7 @@ O objetivo e que qualquer agente que use esta skill consiga implementar com exce
 
 - Familia: praxis
 - Caminho: codex-skills/praxis-dto-annotations/
-- Descricao atual: Annotate or review Java DTOs, FilterDTOs, command DTOs, and OpenAPI metadata for hosts that use praxis-metadata-starter. Use when Codex must fill or correct @Schema, @UISchema, @Filterable, @DomainGovernance, AiUsagePolicy, FieldControlType, x-ui labels/help text/icons/groups/order/visibility/valuePresentation/numericFormat/mask, table display formatting, option endpoints, optionSource/entityLookup metadata, or PT-BR domain documentation in Praxis backend projects.
+- Descricao atual: Annotate or review Java DTOs, FilterDTOs, command DTOs, and OpenAPI metadata for praxis-metadata-starter hosts. Use for @Schema, @UISchema, @UiFormat, @UiRange, @UiPresentation, @UiDateRange, @UiInlineOverlay, @Filterable, @DomainGovernance, FieldControlType, x-ui formatting/masks, optionSource/entityLookup, or PT-BR domain docs.
 
 ## Classificacao inicial
 
