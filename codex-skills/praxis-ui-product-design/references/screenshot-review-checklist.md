@@ -58,6 +58,7 @@ Ask these from the screenshot, not from code intent:
 26. Which three defaults were rejected, and are their replacements actually visible?
 27. Does the signature survive the narrow, empty, busy, invalid, and readonly states that were captured?
 28. Would swapping the palette, typography, or layout for a common default leave the product meaning unchanged?
+29. In operational tables, does Column 1 present the primary dense business identifier/description (never a predominantly blank/`—` sparse metric or composite ID object), and do legitimately empty `@MicroVisualization` cells display explicit domain `emptyText` without overriding masked `NULLIFY` `'—'` cells?
 
 ## Iteration Rule
 

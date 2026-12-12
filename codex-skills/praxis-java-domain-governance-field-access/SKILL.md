@@ -60,6 +60,13 @@ before proposing a parallel host-specific metadata model.
 6. Keep masking/redaction semantics consistent with raw access. A mask is not
    authorization; do not return raw data in hidden payloads, exports, filters,
    option source search, analytics, or error text after a UI mask is declared.
+7. Enforce `DENY SORT` and `NULLIFY` coherence (`PLAT-EVO-34`): policy-denied
+   sort fields must fail with `403 AUTHZ_FIELD_USE_DENIED` **before**
+   `400 INVALID_SORT_FIELD` (`INV-3`), project `x-ui.sortable = false` plus
+   `forbiddenFieldUses` (`SORT`) under `Cache-Control: private` in
+   `/schemas/filtered`, and never allow `NULLIFY`-masked cells to leak
+   `@MicroVisualization(emptyText = ...)` or `fallbackText` (masked cells must
+   render `'—'`).
 
 Read [field-governance-matrix.md](references/field-governance-matrix.md) when
 deciding exposure across operations and consumers.

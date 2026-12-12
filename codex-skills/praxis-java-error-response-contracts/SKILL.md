@@ -38,9 +38,11 @@ an alternate problem envelope for one resource.
    schema-cache ETag behavior is not a write conflict. Preserve retry guidance
    only when it is safe and governed by the command contract.
 4. Map filter, option-source, and lookup failures to their public policy: invalid
-   payload, unsupported capability, unsupported structured filter/sort, page
-   limit, dependency policy, or selected reload limitation. Do not leak provider,
-   SQL, datasource, or context attributes.
+   payload, unsupported capability, unsupported structured filter/sort (`400 INVALID_SORT_FIELD`
+   from `ResourceSortRegistry` and `PropertyReferenceException` defense-in-depth,
+   with governance `403 AUTHZ_FIELD_USE_DENIED` always taking precedence over `400`
+   per `INV-3` — never `500`), page limit, dependency policy, or selected reload
+   limitation. Do not leak provider, SQL, datasource, or context attributes.
 5. Translate legacy/Oracle/JPA failures into a stable business response when they
    represent invalid public input or known conflict. Preserve raw details only in
    protected server diagnostics and migration evidence, never in client output.

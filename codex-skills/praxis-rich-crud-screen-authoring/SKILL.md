@@ -155,6 +155,7 @@ Before finishing, state:
 - metadata/capability surfaces inspected, or why they were unavailable
 - adherence classification for notable gaps
 - `@praxisui/crud` inputs/actions/open mode used
+- column ordering (`orderTableColumns`), `DENY SORT` coercion, and `@MicroVisualization` `emptyText` vs `NULLIFY` `'—'` verified against `/schemas/filtered`
 - files changed
 - validation run
 - derived artifacts updated, or why none were required

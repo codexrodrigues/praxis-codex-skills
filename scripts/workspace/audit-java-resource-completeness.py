@@ -38,6 +38,7 @@ from java_resource_audit import (
     reactive_determination_issues,
     quick_filter_concentration_issues,
     filter_query_advisories,
+    dto_sort_and_order_issues,
     masked_java,
     end_delimiter,
 )
@@ -757,7 +758,17 @@ def main() -> int:
         if res_editorial_issues:
             row_issues.append(f"{len(res_editorial_issues)} @UISchema editorial issues")
         row_issues.extend(quick_filter_concentration_issues(combined_sources))
+        sort_order_issues, sort_order_advisories = dto_sort_and_order_issues(
+            resp_dto_name, classes, resp_all_fields
+        )
+        res_editorial_issues.extend(sort_order_issues)
+        row_issues.extend(sort_order_issues)
         res_advisories = filter_query_advisories(entity_all_fields, filter_all_fields)
+        res_advisories.extend(sort_order_advisories)
+        if writable_resource and total_ent_biz >= 15 and micro_viz_count < 1:
+            res_advisories.append(
+                "[microviz-optional-for-sparse-domains] Enterprise mutable resource (>=15 biz cols) has 0 @MicroVisualization (add ONLY for dense quantitative/proportional metrics; never fabricate sparse computed getters)"
+            )
         if res_advisories:
             advisory_details.append((res_label, res_advisories))
             if args.fail_on_advisories:
@@ -766,8 +777,6 @@ def main() -> int:
         row_issues.extend(bulk_issues)
         if writable_resource and total_ent_biz >= 15 and (bulk_editable_count < 1 or bulk_operation_count < 1):
             row_issues.append(f"Enterprise mutable resource (>=15 biz cols) missing @BulkEditable/@BulkOperation ({bulk_editable_count}/{bulk_operation_count})")
-        if writable_resource and total_ent_biz >= 15 and micro_viz_count < 1:
-            row_issues.append("Enterprise mutable resource (>=15 biz cols) missing @MicroVisualization")
         if writable_resource and total_ent_biz >= 15 and ui_analytics_count < 1:
             row_issues.append("Enterprise mutable resource (>=15 biz cols) missing @UiAnalytics/@AnalyticsProjection")
         if writable_resource and total_ent_biz >= 15 and reactive_det_count < 1:

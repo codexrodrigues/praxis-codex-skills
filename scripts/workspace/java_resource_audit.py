@@ -438,6 +438,161 @@ def bulk_source_summary(controller_source, update_fields):
     return len(editable), len(operations), issues
 
 
+def _extract_single_annotation_body(source, ann_name):
+    mask = masked_java(source)
+    match = re.search(r'@(?:[\w.]+\.)?' + re.escape(ann_name) + r'\s*\(', mask)
+    if not match:
+        return None
+    start = mask.find("(", match.start())
+    end = end_delimiter(mask, start, "(", ")")
+    return source[start + 1 : end] if end >= 0 else None
+
+
+def _has_type_annotation(dto_name, classes, ann_name):
+    visited = set()
+    cur = dto_name
+    pattern = re.compile(r'@(?:[\w.]+\.)?' + re.escape(ann_name) + r'\b')
+    while cur in classes and cur not in visited:
+        visited.add(cur)
+        info = classes[cur]
+        header = masked_java(info.content).split("{", 1)[0]
+        if pattern.search(header):
+            return True
+        parent = re.search(r'\bclass\s+\w+\s+extends\s+(\w+)', masked_java(info.content))
+        cur = parent.group(1) if parent else ''
+    return False
+
+
+def dto_sort_and_order_issues(dto_name, classes, fields):
+    """Check 17 (PLAT-EVO-34): deterministic column order, safe sort contract, and dense @MicroVisualization advisories."""
+    hard_issues = []
+    advisories = []
+    if not dto_name:
+        return hard_issues, advisories
+
+    backing_fields = {name for _, name, _ in fields}
+    prop_annotations = {}
+    computed_props = set()
+
+    for _, name, ann in fields:
+        prop_annotations[name] = ann
+
+    # Collect zero-arg public getters across the DTO inheritance chain (including computed getters without backing fields).
+    visited = set()
+    cur = dto_name
+    while cur in classes and cur not in visited:
+        visited.add(cur)
+        info = classes[cur]
+        for method_name, (header, signature, _) in java_methods(info.content).items():
+            if not (re.search(r'\bpublic\b', signature) and re.search(r'\(\s*\)', signature)):
+                continue
+            prop_name = None
+            if re.fullmatch(r'get[A-Z]\w*', method_name):
+                prop_name = method_name[3:4].lower() + method_name[4:]
+            elif re.fullmatch(r'is[A-Z]\w*', method_name):
+                prop_name = method_name[2:3].lower() + method_name[3:]
+            if not prop_name:
+                continue
+            # Trim class/field prefix before this method's own annotation block.
+            method_ann = re.split(r'[;{}]', header)[-1]
+            header_masked = masked_java(method_ann)
+            if not re.search(r'@(?:[\w.]+\.)?(?:UISchema|MicroVisualization|DomainLineage|JsonIgnore|Schema)\b', header_masked):
+                continue
+            if prop_name in prop_annotations:
+                prop_annotations[prop_name] = prop_annotations[prop_name] + "\n" + method_ann
+            else:
+                prop_annotations[prop_name] = method_ann
+                if prop_name not in backing_fields:
+                    computed_props.add(prop_name)
+        parent = re.search(r'\bclass\s+\w+\s+extends\s+(\w+)', masked_java(info.content))
+        cur = parent.group(1) if parent else ''
+
+    has_table_view = _has_type_annotation(dto_name, classes, "TableView")
+    visible_positive_orders = {}
+    visible_omitted_orders = []
+
+    for prop_name, ann in prop_annotations.items():
+        ui_body = _extract_single_annotation_body(ann, "UISchema")
+        if ui_body is None:
+            continue
+
+        ann_masked = masked_java(ann)
+        json_ignore_body = _extract_single_annotation_body(ann, "JsonIgnore")
+        is_json_ignored = bool(
+            re.search(r'@(?:[\w.]+\.)?JsonIgnore\b(?!\s*\()', ann_masked)
+            or (json_ignore_body is not None and not re.search(r'\bfalse\b', json_ignore_body))
+        )
+        schema_body = _extract_single_annotation_body(ann, "Schema") or ""
+        is_schema_hidden = bool(re.search(r'\bhidden\s*=\s*true\b', schema_body))
+
+        is_table_hidden = bool(
+            is_json_ignored
+            or is_schema_hidden
+            or re.search(r'\bhidden\s*=\s*true\b', ui_body)
+            or re.search(r'\btableHidden\s*=\s*true\b', ui_body)
+            or re.search(r'\bpreset\s*=\s*(?:UISchemaPreset\.)?ENTERPRISE_ID\b', ui_body)
+        )
+
+        sortable_false = bool(re.search(r'\bsortable\s*=\s*false\b', ui_body))
+        sortable_true = bool(re.search(r'\bsortable\s*=\s*true\b', ui_body))
+        sort_path_match = re.search(r'\bsortPath\s*=\s*"([^"]*)"', ui_body)
+        sort_path = sort_path_match.group(1).strip() if sort_path_match else ""
+
+        if sortable_false and sort_path:
+            hard_issues.append(
+                f"{dto_name}.{prop_name}: [uischema-sortable-conflict] @UISchema declares sortable=false together with sortPath='{sort_path}'"
+            )
+
+        if prop_name in computed_props and not sortable_false and not sort_path:
+            hard_issues.append(
+                f"{dto_name}.{prop_name}: [uischema-computed-getter-sortable] computed getter without @UISchema(sortPath) must declare sortable=false explicitly"
+            )
+
+        lineage_body = _extract_single_annotation_body(ann, "DomainLineage") or ""
+        if (
+            sortable_true
+            and not sort_path
+            and re.search(
+                r'\btransformation\s*=\s*(?:DomainLineageTransformation\.)?(?:DERIVED|FORMATTED|AGGREGATED|EXTERNAL_PROJECTION)\b',
+                lineage_body,
+            )
+        ):
+            advisories.append(
+                f"[derived-sortable-without-sortpath] {dto_name}.{prop_name}: explicit sortable=true on derived @DomainLineage without @UISchema(sortPath)"
+            )
+
+        micro_body = _extract_single_annotation_body(ann, "MicroVisualization")
+        if (
+            micro_body is not None
+            and prop_name in computed_props
+            and not re.search(r'\b(?:emptyText|emptyTextExpr)\s*=\s*"[^"]+"', micro_body)
+        ):
+            advisories.append(
+                f"[microviz-computed-missing-emptytext] {dto_name}.{prop_name}: computed @MicroVisualization getter should declare emptyText or emptyTextExpr for nullable domain states"
+            )
+
+        if not has_table_view and not is_table_hidden:
+            order_match = re.search(r'\border\s*=\s*(-?\d+)\b', ui_body)
+            order_val = int(order_match.group(1)) if order_match else 0
+            if order_val > 0:
+                visible_positive_orders.setdefault(order_val, []).append(prop_name)
+            else:
+                visible_omitted_orders.append(prop_name)
+
+    if not has_table_view and visible_positive_orders:
+        if visible_omitted_orders:
+            hard_issues.append(
+                f"{dto_name}: [uischema-mixed-explicit-and-omitted-order] visible columns mix explicit order > 0 with omitted/zero order ({', '.join(visible_omitted_orders)})"
+            )
+        for order_val, names in sorted(visible_positive_orders.items()):
+            if len(names) > 1:
+                hard_issues.append(
+                    f"{dto_name}: [uischema-duplicate-positive-order] visible columns share duplicate order={order_val} ({', '.join(names)})"
+                )
+
+    return hard_issues, advisories
+
+
 def source_fingerprint(project):
     import hashlib
     digest = hashlib.sha256()

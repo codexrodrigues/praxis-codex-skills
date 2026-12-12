@@ -22,7 +22,7 @@ Inspect the canonical owners and contracts before changing code or authoring pol
   - `io.github.codexrodrigues:praxis-authz-contracts:0.1.0-beta.2`
   - `io.github.codexrodrigues:praxis-authz-enforcement-core:0.1.0-beta.2`
   - `io.github.codexrodrigues:praxis-authz-opa:0.1.0-beta.2`
-  - `io.github.codexrodrigues:praxis-authz-starter:0.1.0-beta.9` (consumes `0.1.0-beta.2` upstream modules, `praxis-config-starter:0.1.0-rc.181`, and `praxis-metadata-starter:8.0.0-rc.197`)
+  - `io.github.codexrodrigues:praxis-authz-starter:0.1.0-beta.20` (consumes `0.1.0-beta.2` upstream modules, `praxis-config-starter:0.1.0-rc.181`, and `praxis-metadata-starter:8.0.0-rc.224`)
 - Architecture & Contract Closure Pack (`CC01–CC12`):
   - `docs/architecture/praxis-policy-starter/README.md`
   - `docs/architecture/praxis-policy-starter/decision-platform-contract-closure-pack.md`
@@ -168,6 +168,11 @@ effects without executing the host operation or its obligations.
    - **Zero-Inheritance Enforcement & Operational Agent Bridge:** Register `AuthzResourceGovernanceInterceptor` (`ResourceGovernanceInterceptor`, `DEFAULT_ORDER = HIGHEST_PRECEDENCE + 200`, automatically consuming `AuthzHostPolicyBootstrapBundle.resourceSpecs()` in `0.1.0-beta.3` without separate per-spec bean registrations), `AuthzResourceOperationAvailabilityRule` (`ResourceOperationAvailabilityRule`, `DEFAULT_ORDER = HIGHEST_PRECEDENCE + 300`, composing cleanly inside `CompositeResourceOperationAvailabilityEvaluator`), `MultiOrganizationHardScopeResolver` (`HARD_TENANT_IDS_PARAM`), and `PraxisAuthzAgentBridgeAutoConfiguration` (`AuthzAgentAuthorizationBridge` + `AuthzAgentThreadContextPropagator` wiring `praxis-config-starter`'s `OperationalAgentAutoConfiguration` fail-closed through OPA/caller context).
    - `fromAnnotatedResource` / `introspectFromResource` automatically introspects `@ApiResource` + MVC mappings (including root `@GetMapping` empty-subpath list endpoints alongside `/{id}`, `/filter`, `@WorkflowAction`, `@UiSurface`, and `/export`), maps `@DomainGovernance`/`@DomainLineage` and `@Authz*` annotations, treats `@ManyToOne(optional = false)`, `@OneToOne(optional = false)`, and `@JoinColumn(nullable = false)` as `FactPresenceModel.ALWAYS_PRESENT`, coerces tenant `hardScope` values to the JPA attribute type (`String`, `Integer`, `Long`, `Short`, `UUID`), and enforces readiness checks `AUTHZ-HOST-001..014` in `AuthzHostReadinessReviewer` (including **`AUTHZ-HOST-010`**: verifying `HostRuntimePolicyCoordinates` binding coverage across CRUD/action/surface methods, `QueryableProjectionRef` on bulk `SEARCH` actions, and `operationModifiedAttributes` on custom `FIELD_WRITE` actions).
    - Pair runtime enforcement in `praxis-authz-starter` with `ResourceDecisionPointCatalogService` (`deriveForController` / `deriveForResource` in `praxis-metadata-starter`, `PLAT-EVO-07`) when publishing PAP catalog inventories to `praxis-policy-studio`.
+12. **Governed Sort Enforcement & Schema Coherence (`PLAT-EVO-34`, `praxis-authz-starter:0.1.0-beta.20+`):**
+   - `AuthzResourceGovernanceInterceptor#verifySortProperties` runs **before** `ResourceSortRegistry` / `400 INVALID_SORT_FIELD` (`INV-3`: `403 AUTHZ_FIELD_USE_DENIED` always takes precedence over `400`, preventing existence/sortability oracles on denied sensitive fields).
+   - `MetadataDtoGovernanceIntrospector` registers Java property names, `@JsonProperty` wire aliases, and `@UISchema(sortPath = "...")` targets so `DENY SORT` blocks both public and aliased sort keys without leaking internal JPA paths.
+   - `AuthzFieldAccessOpenApiSchemaEnricher` projects `x-ui.sortable = false` alongside `fieldAccess.forbiddenFieldUses` (including `'SORT'`) under `Cache-Control: private` so `/schemas/filtered` and runtime enforcement remain 100% aligned per caller.
+   - Governance `NULLIFY` redactions emit row/column masking markers (`_fieldMasking` / `fieldAccess.masked = true`) so UI renderers always display `'—'` and never leak `@MicroVisualization(emptyText = ...)` or `fallbackText`.
 
 ## 4. Validation & Release Order
 

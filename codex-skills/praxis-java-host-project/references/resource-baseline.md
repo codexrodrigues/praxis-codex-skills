@@ -493,8 +493,9 @@ public class EmployeeResponseDTO {
     @UISchema(
         label = "Departamento",
         group = "Vínculo e Remuneração",
-        order = 10,
+        order = 30,
         icon = "apartment",
+        sortPath = "department.name",
         quickViewVisible = true,
         quickViewOrder = 20,
         helpText = "Departamento de lotação atual."
@@ -522,7 +523,7 @@ public class EmployeeResponseDTO {
         controlType = FieldControlType.CURRENCY_INPUT,
         numericFormat = NumericFormat.CURRENCY,
         group = "Vínculo e Remuneração",
-        order = 20,
+        order = 40,
         icon = "payments",
         helpText = "Valor bruto mensal contratado."
     )
@@ -536,7 +537,7 @@ public class EmployeeResponseDTO {
         numericFormat = NumericFormat.DATE,
         mask = "dd/MM/yyyy",
         group = "Vínculo e Remuneração",
-        order = 30,
+        order = 50,
         icon = "event_available",
         quickViewVisible = true,
         quickViewOrder = 30,
@@ -551,7 +552,7 @@ public class EmployeeResponseDTO {
         type = FieldDataType.BOOLEAN,
         controlType = FieldControlType.CHECKBOX,
         group = "Situação Operacional",
-        order = 10,
+        order = 60,
         icon = "toggle_on",
         quickViewVisible = true,
         quickViewOrder = 40,
@@ -1212,7 +1213,8 @@ private Long positionId;
     group = "Lotação e Enquadramento",
     order = 11,
     readOnly = true,
-    formHidden = true
+    formHidden = true,
+    sortPath = "position.name"
 )
 @ResourceReference(
     resourceKey = "human-resources.positions",
@@ -1406,14 +1408,17 @@ For dynamic or database-catalogued facts, register a `@Component` implementing `
 ### 13. `@MicroVisualization`, `@UiAnalytics`, Governed Bulking (`@BulkEditable` / `@BulkOperation`), Rich `CollectionExport` & Native JUnit Completeness Gate
 
 #### A. In-Cell `@MicroVisualization` + `@Threshold` (Validated by `PraxisExpressionStaticValidator`)
-Annotate progress, occupancy, quota, delta, or distribution columns on `ResponseDTO` with `@MicroVisualization`:
+Annotate progress, occupancy, quota, delta, or distribution columns on `ResponseDTO` with `@MicroVisualization` **only when the underlying metric is meaningfully populated** (avoid attaching `@MicroVisualization` to mostly-null computed getters, never omit `@UISchema(order = ...)` on visible columns, and set `sortable = false` on non-persisted computed getters). When `null` is a legitimate domain state (e.g., an open-ended assignment), declare `emptyText` or `emptyTextExpr` explicitly (`fallbackText` is reserved for accessibility/non-graphical fallback, whereas `emptyText` renders on unmasked `null` cells; governance `NULLIFY` cells always render `'—'`):
 ```java
+@UISchema(label = "Allocation", order = 70, sortable = false)
 @MicroVisualization(
     kind = MicroVisualizationKind.BULLET,
     valueExpr = "allocatedUnits",
     targetExpr = "plannedUnits",
     totalExpr = "plannedUnits",
     valueSuffix = " units",
+    fallbackText = "Allocation ratio unavailable",
+    emptyText = "Not scheduled",
     thresholds = {
         @Threshold(min = 0, max = 85, tone = "positive", label = "Within Capacity"),
         @Threshold(min = 85, max = 100, tone = "warning", label = "Near Limit"),
@@ -1455,7 +1460,7 @@ Pair `StatsFieldRegistry` in the `Service` with `@UiAnalytics` on the controller
 Advertise `CollectionExportFormat.CSV`, `CollectionExportFormat.JSON`, and `CollectionExportFormat.EXCEL` across all 5 scopes (`AUTO`, `SELECTED`, `FILTERED`, `CURRENT_PAGE`, `ALL`), using `CollectionExportFieldPresentation` for currency (`"BRL"`, `"pt-BR"`), date (`"dd/MM/yyyy"`), and boolean (`"Ativo"` / `"Inativo"`) formatting, while excluding fields with `@DomainGovernance(exportable = false)`.
 
 #### E. Native JUnit Completeness Gate (`SemanticMetadataReviewer` + `PraxisExpressionStaticValidator` + `OptionSourcePublicationInventory`)
-Every Praxis Java host must include a JUnit test running the 3 validators bundled inside `praxis-metadata-starter` (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, and `OptionSourcePublicationInventory`) alongside `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`.
+Every Praxis Java host must include a JUnit test running the 3 validators bundled inside `praxis-metadata-starter` (`SemanticMetadataReviewer` — including `reviewSortContract(dtoClass, entityClass)` to verify `@UISchema(sortPath = ...)` and `sortable = false` on computed/projected DTO properties — `PraxisExpressionStaticValidator`, and `OptionSourcePublicationInventory`) alongside `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`. Also exercise `POST /{resource}/filter?sort=<col>,asc` across visible `x-ui.sortable=true` columns to ensure zero HTTP `500` errors on sorting.
 
 #### F. Reactive Determinations (`@ReactiveDetermination`, `ReactiveDeterminationDefinitionProvider` & Non-Persisting `POST` Endpoint)
 To provide real-time form calculations, cross-entity lookup projections, chained derivations (`A -> B -> C`), and draft policy/capacity previews in `@praxisui/dynamic-form`:
