@@ -30,6 +30,7 @@ Inspect `@praxisui/core` rich-content, i18n, loading, and runtime observation co
 
 - Resolve renderer behavior from column config, schema metadata, rich-content adapter, and table rule integration. Do not infer renderer intent from labels as the primary decision.
 - Preserve renderer-specific contracts for icon, image, badge, link, button, chip, progress, avatar, toggle, menu, rating, html, compose, and micro-visualization.
+- For `@MicroVisualization` cells (`PLAT-EVO-34`), keep the 3-way precedence strict: (1) masked/redacted cells detected via `isMicroVisualizationCellMasked` (masked token, `fieldAccess.masked === true || visible === false`, or row `_fieldAccess`/`_fieldMasking` `NULLIFY`) **must always render `'—'`**, never leaking `emptyText` or `fallbackText`; (2) legitimately unmasked `null`/`undefined` domain values render `emptyText` / `emptyTextExpr` (taking precedence over generic `column.emptyValue`); (3) `fallbackText` remains the non-graphical / accessibility fallback. Never "fix" a masked cell by rendering `emptyText`.
 - Keep row/column conditional renderer placement owned by table; visual effect payload semantics belong to `@praxisui/table-rule-builder`.
 - Use data formatter services for dates, numbers, booleans, currency, percentage, value mapping, masks, and text transforms.
 - Keep unsafe HTML, raw media URLs, large payloads, and unredacted runtime observations out of user-facing diagnostics unless the contract explicitly allows them.

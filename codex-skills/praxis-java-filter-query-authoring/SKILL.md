@@ -89,10 +89,8 @@ specification helper.
    search or relative-day count; list for `IN`, `NOT_IN`, and ranges; explicit
    boolean activation for null/boolean predicates. Keep a range's boundary
    semantics and types documented in `@Schema` and UI metadata.
-4. Use the starter's `GenericSpecificationsBuilder` through the canonical base
-   service. It maps annotated fields to predicates and remaps sortable aliases
-   using `relation`. Do not recreate Specifications in each controller unless
-   source evidence establishes a genuine unsupported query need.
+4. Use the starter's `GenericSpecificationsBuilder` and `ResourceSortRegistry` (`PLAT-EVO-34`) through the canonical base
+   service. `GenericSpecificationsBuilder` maps `@Filterable` predicates, while `ResourceSortRegistry` is the single source of truth for collection sorting (`/filter`, `/filter/cursor`, `/locate`, `/export`, `/all`) and `/schemas/filtered` (`x-ui.sortable`): declare server-side `@UISchema(sortPath = "association.field")` on `ResponseDTO` (or override `getSortPropertyAliases()` in the service) for joinable display columns (executed with `LEFT JOIN` `TupleQuery`, preserving nullable rows and PostgreSQL `SELECT DISTINCT` compatibility without exposing JPA paths in OpenAPI), mark computed/derived/JSONB/collection fields `sortable = false`, and expect HTTP `400 INVALID_SORT_FIELD` (never `500`) on unsupported sort parameters (with `ResourceGovernanceInterceptor#verifySortProperties` still firing `403 Forbidden` first for policy-denied fields — `INV-3`). Do not recreate Specifications in each controller unless source evidence establishes a genuine unsupported query need.
 5. Use the registered filter payload normalizers for canonical range and
    relative-period payload forms. Keep time zone, clock, closed/open bounds, and
    invalid payload behavior covered by tests; do not normalize dates in a
@@ -222,11 +220,16 @@ whole-manifest read denial after coverage loss. Inspect
 from public SDK availability. The host's 200-target capture is not proof of a
 200-target confirmation or a higher execution budget.
 
-Use focused starter tests for `GenericSpecificationsBuilder`, range/relative
+Use focused starter tests for `GenericSpecificationsBuilder`, `ResourceSortRegistry`, range/relative
 normalizers, `PageableBuilder`, `FilterRequestBodyAdvice`, and affected resource
 services/controllers. Add a quickstart or host integration proof when the change
 is public or legacy-derived. Review HTTP examples and docs only when they expose
 the changed contract.
+
+Always execute the **Sort Smoke Gate (`PLAT-EVO-34`)** for collection resources:
+- Every response property published with `x-ui.sortable == true` in `/schemas/filtered` must execute `POST /{resource}/filter?sort={field},asc&size=1` returning `200 OK` (or `403 AUTHZ_FIELD_USE_DENIED` when governance explicitly denies `SORT` for that principal — `INV-3`: `403` before `400`).
+- Non-sortable, computed, derived, JSONB, collection, or unknown sort fields must return deterministic `400 INVALID_SORT_FIELD` (or `403` when denied by governance), never `500 Internal Server Error`.
+- When visible FK display projections (e.g. `departmentName`, `managerName`) are sortable, prove `@UISchema(sortPath = ...)` or `getSortPropertyAliases()` executes via `LEFT JOIN` without losing rows where the association is `null` and without leaking internal JPA paths in `/schemas/filtered`.
 
 ## Companion Skills
 

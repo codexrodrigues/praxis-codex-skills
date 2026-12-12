@@ -73,13 +73,12 @@ Use `group` for business sections, not database tables. Common examples:
 - `Compras`, `Suprimentos`, or another host-approved PT-BR business term. Keep an English group
   only when it is the official product/domain name exposed to users.
 
-Use stable order values with gaps, commonly increments of `10`. Keep resolved display fields next
-to their ID field when both are exposed; for example `cargoId` order `40`, `cargoNome` order `41`.
+Use globally unique, monotonically increasing positive `order` values with gaps (commonly increments of `10`) across **100% of visible table columns** (including inherited superclass fields) whenever `@TableView` is not declared — never restart `order = 10` per `group` and never mix explicit `order > 0` with omitted `order` (`uischema-mixed-explicit-and-omitted-order`). Keep resolved display fields next to their ID field when both are exposed; for example `cargoId` order `40` (`tableHidden = true`), `cargoNome` order `41`.
 
-For read-only resolved fields:
+For read-only resolved FK display fields (declaring server-side `sortPath` for `LEFT JOIN` sorting without leaking JPA paths to OpenAPI, and using lowercase `snake_case` Material icons without `"mi:"`):
 
 ```java
-@UISchema(label = "Cargo", readOnly = true, formHidden = true, group = "Profissional", order = 41, icon = "mi:work")
+@UISchema(label = "Cargo", readOnly = true, formHidden = true, group = "Profissional", order = 41, icon = "work", sortPath = "cargo.nome")
 private String cargoNome;
 ```
 
@@ -453,4 +452,4 @@ Prefer the five composable sibling annotations in `org.praxisplatform.uischema.a
 
 ## Declarative MicroVisualization
 
-`@MicroVisualization` seeds `x-ui.presentation` after UI presets and before explicit final `@UISchema.extraProperties`. Use dotted leaf overrides to retain canonical kind/target and co-annotation metadata; whole-object replacement replaces that object. Validate the final effective contract through the real converter, including co-annotations and array option propagation. For fields annotated with `@MicroVisualization`, when the effective presenter remains `microVisualization`, its visualization must contain a nonblank string `fallbackText`, supplied by the annotation or final overrides. Never invent business text or stringify boolean/numeric fallback values. An explicitly different presenter may replace this base without requiring microvisualization fallback. Schema emission proof is separate from public artifact, host HTTP and official Angular consumer proof.
+`@MicroVisualization` seeds `x-ui.presentation` after UI presets and before explicit final `@UISchema.extraProperties`. Use dotted leaf overrides to retain canonical kind/target and co-annotation metadata; whole-object replacement replaces that object. Validate the final effective contract through the real converter, including co-annotations and array option propagation. Apply `@MicroVisualization` only to dense quantitative/proportional metrics (never fabricate sparse computed getters that are `null` in most rows as Column 1, and always mark computed getters `sortable = false` unless backed by a valid `sortPath`). For fields annotated with `@MicroVisualization`, when the effective presenter remains `microVisualization`, distinguish **`fallbackText`** (accessibility / non-graphical fallback, required nonblank string) from **`emptyText` / `emptyTextExpr`** (explicit domain label rendered for legitimately unmasked `null`/`undefined` values, e.g. `"Em aberto"`). Cells redacted via governance `NULLIFY` always render `'—'` and must never leak `emptyText` or `fallbackText`. Never invent business text or stringify boolean/numeric fallback values. An explicitly different presenter may replace this base without requiring microvisualization fallback. Schema emission proof is separate from public artifact, host HTTP and official Angular consumer proof.

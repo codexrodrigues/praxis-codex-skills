@@ -309,6 +309,11 @@ A seed compatible with the current database does not certify API create/update,
 approval or payment. Preserve existing lifecycle versions and receipts; distinguish
 imported synthetic status and future projections from executed business actions.
 
+**Seed & Formatter Hygiene (`PLAT-EVO-34`):**
+- Never leave placeholder strings like `N/A`, `"null"`, `"-"`, or `"0"` for legitimately nullable columns in seeds or formatters; store SQL `NULL` and let `@MicroVisualization(emptyText = ...)` / `@UISchema` render explicit domain labels.
+- Never synthesize fake non-null values solely to make a mostly-null computed metric look populated in Column 1; instead, place a dense business column in Column 1 with explicit `@UISchema(order > 0)` (or `@TableView`).
+- Keep synthetic identifiers, dates, and monetary values internally consistent across related tables (FK integrity, `endDate >= startDate`, status matching lifecycle dates) and respect published governance/masking policies in fixtures and snapshots.
+
 
 ## Adherence Inventory
 
