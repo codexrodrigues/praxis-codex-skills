@@ -161,7 +161,7 @@ Add after the core path works (always choosing turnkey Praxis components over cu
 - `@praxisui/charts`: `providePraxisChartsWidgets()` with `<praxis-analytics-presentation>` (`resourcePath` auto-hydration), `<praxis-analytics-cockpit>`, `<praxis-progression-ladder>`, `<praxis-calculation-waterfall>`, and `<praxis-quota-gauge>`.
 - `@praxisui/list`: `providePraxisListWidgets()` with `<praxis-organogram>` (`resourcePath` + `queryContext` schema-driven hierarchy), `<praxis-lifecycle-timeline>`, and `<praxis-roster-matrix>`.
 - `@praxisui/page-builder` turnkey workspace surfaces: `<praxis-enterprise-workspace-shell>`, `<praxis-operational-scope-ribbon>`, `<praxis-workspace-auth-gate>`, `<praxis-command-palette>`, `<praxis-realm-portal>`, `<praxis-domain-hub-page>`, `<praxis-workspace-studio-page>`, `<praxis-personal-laboratory-page>`, `<praxis-governed-pages-console>`, and `<praxis-published-page-host>`.
-- `@praxisui/ai`: `<praxis-workspace-assistant>` and `WorkspaceAssistantOrchestratorService`.
+- `@praxisui/ai`: `<praxis-workspace-assistant>`, `providePraxisWorkspaceAssistantLauncher()` (fulfilling `@praxisui/core`'s `PRAXIS_OPERATIONAL_ASSISTANT_LAUNCHER` token so hosts and vertical surfaces do not couple directly to `@praxisui/ai`), and `WorkspaceAssistantOrchestratorService` (including `openWithExistingDocument` for pre-attached persisted documents).
 - `@praxisui/manual-form`: hand-authored layout using Praxis fields.
 - `@praxisui/tabs`, `@praxisui/stepper`, `@praxisui/expansion`: grouped composition, wizards, and lazy views.
 - `@praxisui/editorial-forms`, `@praxisui/settings-panel`, and `@praxisui/metadata-editor`: guided narrative flows and configuration editors.

@@ -36,8 +36,9 @@ before deciding the owner or coupling an endpoint.
   controllers, `x-ui`, `/schemas/filtered`, catalog/surface/action discovery,
   and resource or instance capabilities.
 - `praxis-config-starter` owns `/api/praxis/config/**`, `ui_user_config`,
-  `ai_registry`, `api_metadata`, governed Domain Knowledge/Rule intake,
-  simulation, approval, publication, and materialization.
+  `ComponentCatalogIndex` (`praxis-ui-authoring-catalog` Data JAR + `ExternalComponentCatalogProvider`),
+  custom `ai_registry` extensions/templates, `api_metadata`, governed Domain Knowledge/Rule intake,
+  simulation, approval, publication, and materialization (plus `PageCreationHost` SPI including `captureAuthored`/`requireAuthored` for governed `authored-draft` page creation).
 - The Java host owns dependency wiring, authenticated principal resolution,
   authorization, data-source configuration, and application of a published
   materialization to its runtime extension point.

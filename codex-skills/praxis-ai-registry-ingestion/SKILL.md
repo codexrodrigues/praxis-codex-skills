@@ -16,7 +16,8 @@ component source, metadata, README/docs, authoring manifests, capability/context
   -> generate-registry-ingestion.ts
   -> dist/praxis-component-registry-ingestion.json (canonical aggregate corpus)
   -> catalog + authoring-contract validation
-  -> optional RAG/provider/AI-ready/package/upload projections
+  -> build-authoring-catalog.mjs (io.github.codexrodrigues:praxis-ui-authoring-catalog Data JAR)
+  -> optional RAG/provider/AI-ready/package/custom-tenant-upload projections
 ```
 
 The ingestion corpus with `components[].chunks` is canonical for aggregate analysis. `praxis-component-registry-rag.json`, provider projections, AI-ready docs, reports, npm package assets, and backend uploads are derived read models. Never hand-edit `dist/**`, package assets, projections, or reports to repair a source/contract problem.
@@ -25,7 +26,7 @@ Read `tools/ai-registry/AGENTS.md`, its README, workspace AGENTS, and the affect
 
 `generate-registry-ingestion.ts` projects `authoringManifest`, `authoringManifestProfiles`, capabilities, component context, AI concepts, and authoring-only manifest entries into the canonical corpus. This projection is evidence of declared Angular capability; it is not proof that the backend can execute every target resolver, validator, or effect handler.
 
-When backend registry persistence, bootstrap, classpath snapshot, template search/upsert, RAG document identity, or official upload behavior is in scope, also inspect `praxis-config-starter/AGENTS.md`, `RegistryIngestionController`, `RegistryIngestionService`, `RegistryIngestionRequest`, `AiRegistry`, `AiRegistryRepository`, `AiRegistryBootstrapService`, `AiRegistryStatusService`, `AiRegistryTemplateController`, `AiRegistryTemplateService`, and `src/main/resources/ai-registry/registry-snapshot.json`. The backend owns persisted registry identity, release-scoped RAG projection, snapshot bootstrap, template records, status/health, revision/ETag behavior, and rejection of invalid authoring manifests or presentation affordance catalogs.
+When backend catalog resolution, custom registry persistence, in-memory bootstrap, template search/upsert, RAG document identity, or official upload behavior is in scope, also inspect `praxis-config-starter/AGENTS.md`, `ComponentCatalogIndex`, `ComponentCatalogProperties`, `ComponentCatalogVersionHandshakeFilter`, `ExternalComponentCatalogProvider`, `RegistryIngestionController`, `RegistryIngestionService`, `RegistryIngestionRequest`, `AiRegistry`, `AiRegistryRepository`, `AiRegistryBootstrapService`, `AiRegistryStatusService`, `AiRegistryHealthController`, `AiRegistryTemplateController`, and `AiRegistryTemplateService`. Built-in `@praxisui/*` definitions are delivered via the `praxis-ui-authoring-catalog` Data JAR and served in-memory by `ComponentCatalogIndex` with zero built-in `component_definition` rows in PostgreSQL; the backend owns in-memory catalog readiness (`catalog-in-memory`), custom tenant extension persistence (`POST /api/praxis/config/ai-registry/component-definitions`), template records, status/health, catalog version handshake headers (`X-Praxis-Ui-Catalog-Version`), and rejection of invalid authoring manifests or presentation affordance catalogs.
 
 ## Decide The Smallest Canonical Operation
 
@@ -38,27 +39,17 @@ When backend registry persistence, bootstrap, classpath snapshot, template searc
 | AI planning/RAG/templates | `npm run validate:ai` |
 | package-scoped asset after ingestion and library builds | `npm run package:ai-assets`, then package/tarball validation if release scope requires it |
 | provider projection | regenerate from the canonical ingestion corpus for the explicit release; never upload secrets/external IDs into it |
-| backend upload | use `tools/ai-registry/run-all.sh` or `npm run ai:sync-backend` only when a real backend state change is required |
+| Data JAR authoring catalog for backend | `npm run catalog:build` (or `npm run catalog:install:m2` for local Maven tests) and `npm run validate:authoring-catalog` |
 
-`npm run generate:registry:ingestion` is the standard local pipeline: extract component docs, generate AI metadata, generate ingestion corpus, synchronize the Config classpath snapshot and its contract constants, validate catalog governance, and validate authoring contracts. It is the correct response to a source/manifest/capability/context-pack change; it is not required merely to edit a derived report or inspect a package asset.
+| custom-tenant / template backend upload | use `tools/ai-registry/run-all.sh` or `npm run ai:sync-backend` only when custom tenant definitions or templates require backend persistence |
 
-## Isolated Worktree Wiring
+`npm run generate:registry:ingestion` is the standard local pipeline: extract component docs, generate AI metadata, generate ingestion corpus, validate catalog governance, and validate authoring contracts. Run `npm run catalog:build` (or `npm run catalog:install:m2` + `npm run validate:authoring-catalog`) when packaging or updating the `io.github.codexrodrigues:praxis-ui-authoring-catalog` Data JAR consumed by `praxis-config-starter`. It is the correct response to a source/manifest/capability/context-pack change; it is not required merely to edit a derived report or inspect a package asset.
 
-The snapshot synchronizer and authoring acceptance validator use the existing
-`PRAXIS_CONFIG_STARTER_ROOT` override, otherwise a sibling Config checkout. Before
-running the pipeline in an isolated Angular worktree, point this override to the
-explicitly assigned, clean Config worktree. Inspect both owners' instructions;
-never direct generated writes into another worker's dirty primary checkout or
-create an ad hoc sibling link. The sync writes both `registry-snapshot.json` and
-`AiRegistrySnapshotContractTest` constants, so reserve both files for one writer.
+## Data JAR Catalog And Decoupled Worktrees
 
-If generation succeeded but sibling discovery failed, preserve the generated
-corpus and its provenance. Resume the failed sync/validation steps with the same
-override instead of regenerating timestamps or weakening the validator. Review
-the complete semantic snapshot delta against current Angular source: a stale
-snapshot may include earlier canonical changes beyond the triggering patch.
-Prove corpus equality, manifest preservation and the focused snapshot contract;
-source synchronization does not establish backend upload or a public release.
+The canonical backend delivery channel for built-in authoring metadata is the zero-dependency Maven Data JAR `io.github.codexrodrigues:praxis-ui-authoring-catalog` (`tools/authoring-catalog/build-authoring-catalog.mjs`, validated by `tools/authoring-catalog/validate-authoring-catalog.mjs`), which packages `META-INF/praxis/authoring-catalog/catalog-manifest.json`, component definitions, manifests, capabilities, context packs, and Draft 2020-12 schemas within a strict 1 MB ceiling. `tools/ai-registry/sync-config-starter-registry-snapshot.js` is a deprecated opt-in helper (`--legacy-target-root`); normal `generate:registry:ingestion` no longer mutates a sibling `praxis-config-starter` checkout. For local dev/test loops against an unreleased Angular catalog, install to local `~/.m2` with `npm run catalog:install:m2` or configure `praxis.ai.catalog.local-override-path` in `praxis-config-starter`.
+
+Preserve the generated corpus and its provenance. Compare Data JAR `catalogVersion`, `catalogSha256`, component/family/schema counts, and manifest coverage against the current Angular source before certifying backend parity; source packaging does not establish a public Maven/npm release.
 
 ## Canonical Content Rules
 
@@ -103,7 +94,7 @@ Only a real contract gap justifies a schema, chunk, generator, endpoint, or scri
 - Backend uploads use the documented environment and official scripts: `BACKEND_URL`, `CONFIG_ORIGIN`, `APP_SECURITY_READ_OPEN`, and `APP_SECURITY_WRITE_OPEN`. Do not invent endpoints, origins, ports, or upload ordering.
 - `run-all.sh --with-api-catalog` is the canonical combined registry/templates/API-catalog flow. Do not additionally invoke individual upload scripts in the same operation.
 - `run-all.sh` generates AI-ready docs, runs `npm run generate:registry:ingestion`, optionally generates RAG, then uploads API catalog, registry, and templates through the official scripts. If `BACKEND_URL` is absent and upload is not explicitly skipped, it must fail instead of silently targeting a guessed host.
-- `upload-registry.ts` posts the canonical `dist/praxis-component-registry-ingestion.json` to `/api/praxis/config/ai-registry/component-definitions` with `Origin` from `CONFIG_ORIGIN`, `ORIGIN`, or the documented `http://localhost:4003` fallback. Do not replace this with ad hoc curl snippets unless the task is only diagnosing the official script.
+- `upload-registry.ts` posts custom component definitions to `/api/praxis/config/ai-registry/component-definitions` with `Origin` from `CONFIG_ORIGIN`, `ORIGIN`, or the documented `http://localhost:4003` fallback (built-in `@praxisui/*` IDs are skipped by `RegistryIngestionService` with `"catalog-in-memory"` because `ComponentCatalogIndex` owns them). Do not replace this with ad hoc curl snippets unless the task is only diagnosing the official script.
 - `package:ai-assets` needs the generated ingestion corpus and built `dist/<package>` folders. It writes the scoped asset plus package export; validate local tarballs when package publication is in scope.
 
 ## Evidence And Companion Skills
@@ -114,17 +105,19 @@ For Angular authoring manifest or ingestion changes that may become executable t
 
 ```sh
 npm run generate:registry:ingestion
+npm run catalog:build -- --skip-mvn
+npm run validate:authoring-catalog
 mvn "-Dtest=AgenticAuthoringManifestServiceTest,AgenticAuthoringManifestControllerTest,AgenticAuthoringManifestContractValidatorTest,AgenticAuthoringTargetResolverRegistryTest,AgenticAuthoringValidatorRegistryTest,AgenticAuthoringEffectCompilerRegistryTest" test
 ```
 
 Use this paired proof when adding or renaming operation ids, target resolvers, validators, effect handlers, presentation affordance catalogs, or manifest profiles consumed by `/api/praxis/config/ai/authoring/manifests/{componentId}/**`.
 
-For backend registry ingestion, snapshot, template, bootstrap, or official upload contract changes, run the focused config-starter gate:
+For backend catalog index, custom registry ingestion, template, bootstrap, or health contract changes, run the focused config-starter gate:
 
 ```sh
-mvn "-Dtest=RegistryIngestionServiceTest,RegistryIngestionServiceIdentityTest,AiRegistrySnapshotContractTest,AiRegistryBootstrapServiceTest,AiRegistryTemplateServiceTest,AiRegistryTemplateControllerTest,AiRegistryRevisionPolicyTest" test
+mvn "-Dtest=ComponentCatalogIndexTest,AiRegistryZeroBuiltInDbCatalogProofTest,AiRegistrySnapshotContractTest,AiRegistryBootstrapServiceTest,AiRegistryStatusServiceTest,RegistryIngestionServiceTest,RegistryIngestionServiceIdentityTest,AiRegistryTemplateServiceTest,AiRegistryTemplateControllerTest,AiRegistryRevisionPolicyTest" test
 ```
 
-When `src/main/resources/ai-registry/registry-snapshot.json` is updated from the Angular ingestion corpus, prove both sides: `npm run generate:registry:ingestion` in `praxis-ui-angular`, then the backend snapshot gate above. Do not update the classpath snapshot hash, version, generated timestamp, chunk counts, or unsupported-validator expectations without regenerating from the canonical Angular corpus and validating the backend snapshot contract.
+When `praxis-ui-authoring-catalog` is rebuilt from Angular and verified against `praxis-config-starter` (either via `npm run catalog:install:m2` + updated `praxis-ui-authoring-catalog.version` or `praxis.ai.catalog.local-override-path`), prove both sides: `npm run generate:registry:ingestion && npm run catalog:build && npm run validate:authoring-catalog` in `praxis-ui-angular`, then the backend catalog/contract gate above (`AiRegistrySnapshotContractTest`). Do not update `AiRegistrySnapshotContractTest` expectations without rebuilding from the canonical Angular catalog and validating the Data JAR contract.
 
 Use `praxis-ai-authoring-manifests` for executable authoring contracts; `praxis-angular-docs-playgrounds` for public documentation; `praxis-angular-public-api-governance` for exports; `praxis-angular-validation-gates` for local proof; and the functional component skill for the changed source. Use `praxis-config-agentic-authoring-streaming` or `praxis-ai-turn-orchestration-transport` when registry chunks derive from governed turns, tools, observations, quick replies, or backend transport.

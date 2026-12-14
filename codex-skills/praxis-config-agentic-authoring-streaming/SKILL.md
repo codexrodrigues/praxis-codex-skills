@@ -70,11 +70,11 @@ Keep consult and edit distinct:
   resource without `api_resource`/`api_operation` read/filter bindings, supplement canonical read and
   filter operations (`all`, `list`, `byId`, `cursor`, `filter`) from `/capabilities` +
   `/schemas/filtered` in `AgenticAuthoringOperationalBindingVerificationService`;
-- apply revalidates the semantic decision against the compiled materialization, persists through the
-  canonical config service, and respects scope, tenant/user/environment, ETag, and sanitization;
+- apply revalidates the semantic decision against the compiled RFC 6902 materialization (`ComponentAuthoringEffectCompiler` SPI, legacy `minimalFormPlan` removed) and `AgenticAuthoringApplyTarget` (`praxis-agentic-authoring-apply-target.v1`), persists through `UserConfigService` (`scope: 'user' | 'tenant'`) or governed page lifecycle (`scope: 'governed-draft'` via `PageCreationService.createFromAuthoring` with `PageSourceReference.Authored` on `create` and `UiLayoutLifecycleCommandService.createRevision` on `update`, requiring authenticated principal, `X-Praxis-Context-Version`, lowercase 36-char UUID `componentId` on update, and `If-Match`), and respects scope, tenant/user/environment, ETag, and sanitization;
   `AgenticAuthoringPersistedUiCompositionSourceResolver` reconciles `mode=create` to `mode=update`
   when the persisted row is blank or soft-deleted (`tags.deleted=true`) and permits recomposition from
   a blank canvas (`isBlankCanvas`) when `baseEtag` matches the persisted ETag;
+  operational agent turns execute inside the unified `GovernedAgentRuntime` with in-process providers (never loopback HTTP clients) and detached `AiPrincipalContext` propagation;
 - shared-rule/domain-decision intent hands off to `praxis-config-domain-decisions`; it must not be
   flattened into component configuration.
 

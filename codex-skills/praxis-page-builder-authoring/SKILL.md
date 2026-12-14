@@ -85,8 +85,8 @@ This key invalidates UI callbacks; it is not an authentication or authorization 
 `WidgetPageDefinition`, presentation and menu label. Presentation reuses Core's
 `PageAuthoringDocument` type; Page Builder must not reexport Core's public barrel or
 create another persisted page envelope. Do not pass this request to Config's
-`POST /pages`: that command admits an exact registered-native or published-page
-source, not arbitrary browser content. The full runtime definition may contain
+`POST /pages`: that command admits an exact `registered-native`, `published-page`, or host-attested `authored-draft` (`PageSourceReference.Authored`, omitting null `sourceRef` on the wire)
+source, not arbitrary unvalidated browser content. The full runtime definition may contain
 fields/widgets outside the closed publication profile. Preserve them in laboratory
 adapters; incompatible corporate content needs owner diagnostics and an admitted
 profile extension, never silent stripping or relaxed publication validation.
@@ -132,10 +132,11 @@ When an Angular host adopts governed corporate page authoring and publication:
 - Keep child widget configuration exclusively in `widget.definition.inputs.config`
   with `configPersistenceStrategy: 'volatile'` inside governed pages so personal
   `ui_user_config` overrides never shadow the published release.
-- Declare `childSources` on `POST /api/praxis/config/ui-layouts/drafts/{draftId}/revisions`
+- Declare `childSources` (with canonical lowercase 36-char UUID `widgetKey`) on `POST /api/praxis/config/ui-layouts/drafts/{draftId}/revisions`
   only for newly inserted widget keys; omit unchanged and restored keys, and reject
   changed fixed binding envelopes (`resourcePath`, `mode`, `readOnly`, `operation`)
-  for existing widget keys.
+  for existing widget keys. Reopen receipts (`UiLayoutDraftWorkspaceReceipt.targets[].pageChildren` / `UiLayoutDraftWorkspacePageChild`) project persisted child baselines/working docs (`componentId`, `baseline`, `working`, `source`).
+- When persisting an authored page via agentic authoring (`POST /api/praxis/config/ai/authoring/page-apply` with `scope: 'governed-draft'` and `AgenticAuthoringApplyTarget`), route creation through `PageCreationService.createFromAuthoring` (`authored-draft`) and updates through `UiLayoutLifecycleCommandService.createRevision` with `X-Praxis-Context-Version` and `If-Match`.
 - Keep `praxis.dynamic-page.editor` (`navigationBindings[]`) separate from
   `praxis.navigation-groups.editor` (`groups[]`); never embed page routes inside
   group documents or publish an invalid/unadmitted icon.
@@ -151,7 +152,7 @@ On `@praxisui/page-builder@10.0.0-rc.53`, do not build bespoke workspace frames,
 
 - **Workspace Shell, Navigation & Scope**: `<praxis-enterprise-workspace-shell>` (navigation with public `openNavigationOverlay()`, sub-tabs, domain breadcrumbs, scope ribbon, command palette with single-toggle `Ctrl+K` via `(commandPaletteTrigger)="toggleCommandPalette()"` + `[enableGlobalShortcut]="false"`, theme/customization toggles, built-in assistant trigger, sign-out — delegates fallback router adapter via `registerFallbackRouter()` so host-supplied assistant `onNavigate`/`getCurrentUrl` options are never overwritten), `<praxis-operational-scope-ribbon>` (`dimensions` bound to `PraxisWorkspaceQueryContextService`), `<praxis-command-palette>` (`items`, `enableGlobalShortcut` `Ctrl+K` guarded against already `defaultPrevented` events, `remoteSearch`), `<praxis-workspace-auth-gate>` (`realmInfo` including rendered `emblemUrl`/`emblemAlt`/`icon`, `[brandLogoUrl]`/`[brandLogoAlt]`, `[defaultAuthMode]="'auto' | 'demo' | 'manual'"`, `demoPersonas`, `authenticated`), and `<praxis-realm-portal>` (`realms`, `discoverFromRuntime`, `realmSelected`).
 - **Domain Hubs, Studio, Personal Lab & Governed Consoles**: `<praxis-domain-hub-page>` (domain KPI metrics & catalog resources), `<praxis-workspace-studio-page>` (presets + agentic studio + governance toolbar + `promoteToGoverned`), `<praxis-personal-laboratory-page>` (`savedPages` + `saveAsAdapter` + `saveContextKey` + `[initialTitle]`/`[initialMenuLabel]`/`[initialIcon]` + public `saveAsComponent` getter & `clearSaveAsResult()`), `<praxis-governed-pages-console>` (draft/review/publish governance console), and `<praxis-published-page-host>` (published route reader with `copyRequested`).
-- **Scaffolding, Sanitization & Full Widget Certification**: Use `ResourceWidgetScaffolderService` to synthesize `table-only`, `table-and-form`, or `executive-cockpit` `WidgetPageDefinition` drafts from `resourcePath` metadata, `sanitizeWidgetPageDefinition()` to lock governed pages (`lockForGovernance`, stripping transient inputs/state and materializing `praxis-table` governance defaults even when `inputs.config` was omitted), `providePraxisAllWidgetMetadata(extraWidgets?)` to register the widget catalog, and `DEFAULT_GOVERNED_PAGE_CHILD_VALIDATORS` / `DEFAULT_GOVERNED_PAGE_PREVIEW_ADAPTERS` (30 certified child widgets including the Wave 2 chart and list visualizers).
+- **Scaffolding, Sanitization & Full Widget Certification**: Use `ResourceWidgetScaffolderService` to synthesize `table-only`, `table-and-form`, or `executive-cockpit` `WidgetPageDefinition` drafts from `resourcePath` metadata, `sanitizeWidgetPageDefinition()` to lock governed pages (`lockForGovernance`, stripping transient inputs/state and materializing `praxis-table` governance defaults even when `inputs.config` was omitted), `providePraxisAllWidgetMetadata(extraWidgets?)` to register the widget catalog, and `DEFAULT_GOVERNED_PAGE_CHILD_VALIDATORS` / `DEFAULT_GOVERNED_PAGE_PREVIEW_ADAPTERS` (**35** certified widgets aligned with `GOVERNED_PAGE_ADMITTED_WIDGET_IDS` and `praxis-config-starter`).
 
 ## AI Target Context And Operation Ownership
 

@@ -83,7 +83,7 @@ Scoped semantic retrieval must not retry without tenant/environment scope. `Agen
 ## Context And Schema
 
 - `GET /api/praxis/config/ai-context/{componentId}` resolves current state through `ui_user_config` user-to-tenant fallback. `POST` uses transient caller state and does not persist it.
-- Both paths compose the system component definition, optional template, component state, mode, resource path, and `AiSchemaContext`. Default mode is `edit`; `requireSchema` defaults true only for `create`.
+- Both paths compose the `ComponentCatalogIndex` / custom extension component definition, optional template, component state, mode, resource path, and `AiSchemaContext`. Default mode is `edit`; `requireSchema` defaults true only for `create`. (Built-in component definitions and component corpus evidence are served in-memory by `ComponentCatalogIndex` from `praxis-ui-authoring-catalog` Data JAR + `ExternalComponentCatalogProvider`; Flyway `V90` pruned built-in `component_definition` rows from `ai_registry` and `vector_store`, reserving `ai_registry` for templates and custom tenant extensions.)
 - `/ai-context` does not fetch or populate the schema itself. `schemaContext` is a pointer. Executable authoring resolves the actual structure just in time through `SchemaRetrievalService` and canonical `/schemas/filtered?path=...&operation=...&schemaType=...`.
 - Schema retrieval returns typed failures for invalid context, missing base URL, access denial, not found, invalid payload, and transport/unavailable states. Do not replace a failed canonical schema request with `/schemas/catalog`, `api_metadata`, or an inferred local schema.
 - The Angular `AiBackendApiService` derives the AI-context base URL from `API_URL.default` unless an explicit gateway override exists. Hosts must supply governed identity headers; demo/local header defaults are not corporate authorization.
@@ -121,7 +121,7 @@ Scoped semantic retrieval must not retry without tenant/environment scope. `Agen
 - Preserve tenant, environment, release id, version, generatedAt, operationId, schemas, params, tags, scores, content hashes, source pointers, retrieval source, and raw JSON enough for replayable grounding.
 - Preserve RAG status/reconcile diagnostics when ingestion changes: expected document count, published document count, vector-store availability, publication-enabled flag, resource type, tenant, environment, service key, and release id.
 - Fail closed when scoped or required grounding is unavailable; do not launder lexical fallback into a selected resource or successful materialization.
-- Keep caches performance-only; `api_metadata`, `ai_registry`, runtime metadata, and persisted turn events remain canonical.
+- Keep caches performance-only; `api_metadata`, `ComponentCatalogIndex`, custom `ai_registry` extensions/templates, runtime metadata, and persisted turn events remain canonical.
 - If schema or resource semantics are missing, inspect `praxis-metadata-starter` contracts before inventing config-starter API metadata fields.
 
 ## No Keyword Routing

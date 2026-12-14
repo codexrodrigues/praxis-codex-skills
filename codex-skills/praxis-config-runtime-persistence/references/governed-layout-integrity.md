@@ -216,10 +216,18 @@ drafts, publication heads, titles and authored documents.
   Include route namespace in page lookup predicates and immutable-read keys;
   prove isolation within one transaction and uniform known/unknown rejection.
   Preserve the separately defined creation-key idempotency scope.
-- Copy only an exact registered native source/revision or the selected published
-  page/release/revision. A historical publication need not be the current head,
+- Copy only an exact registered native source/revision (`registered-native`), the selected published
+  page/release/revision (`published-page`), or a host-attested authored draft (`authored-draft` via
+  `PageCreationService.createFromAuthoring` + `PageCreationHost.captureAuthored` / `requireAuthored` /
+  `requireAuthoredProvenance`, which fail closed by default when unsupported by the host, and
+  `PageSourceReference.Authored` omitting null `sourceRef` on the wire). A historical publication need not be the current head,
   but a frozen release that was never published is not a published source.
-  Never substitute latest, effective configuration, a draft or the current DOM.
+  Never substitute latest, effective configuration, an unattested draft or the current DOM.
+- Project persisted child baselines and working documents for deterministic reopen through
+  `UiLayoutDraftWorkspaceReceipt.Target.pageChildren` (`UiLayoutDraftWorkspaceReceipt.PageChild`:
+  `componentId`, `authoringDocumentType`, `authoringSchemaRef`, `authoringSchemaVersion`,
+  `baseline`, `working`, and `source: UiLayoutPageChildSource.NativeSource`), enforcing canonical
+  lowercase 36-char UUIDs on `UiLayoutPageChildSource.widgetKey`.
 - Reproduce the typed widget/link identity map and preserve ordinary literals.
   Config-produced native output must be correlated with the complete immutable
   original source, captures, map, transformation and hashes. NativeIdentity must

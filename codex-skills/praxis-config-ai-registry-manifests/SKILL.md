@@ -5,22 +5,26 @@ description: Use when implementing, reviewing, debugging, or validating praxis-c
 
 # Praxis Config AI Registry Manifests
 
-Use this skill for the canonical backend registry that persists component definitions, templates,
-snapshot metadata, and their executable authoring projection in `praxis-config-starter`.
-`ai_registry` is governed persistence. It is not a documentation cache, an Angular runtime registry,
-or permission to execute whatever appears in a generated JSON document.
+Use this skill for the canonical backend catalog and registry boundary in `praxis-config-starter`: in-memory built-in `@praxisui/*` definitions via `ComponentCatalogIndex` (`io.github.codexrodrigues:praxis-ui-authoring-catalog` Data JAR), custom tenant `ExternalComponentCatalogProvider` / `ai_registry` extensions, templates, and executable authoring projection.
+`ai_registry` is governed persistence for templates and custom tenant extensions—not a built-in component cache, an Angular runtime registry, or permission to execute whatever appears in a generated JSON document.
 
 ## Source Audit
 
 Inspect the owner before editing:
 
 - `praxis-config-starter/AGENTS.md`
+- `src/main/java/org/praxisplatform/config/catalog/ComponentCatalogIndex.java`
+- `src/main/java/org/praxisplatform/config/catalog/ComponentCatalogProperties.java`
+- `src/main/java/org/praxisplatform/config/catalog/ComponentCatalogVersionHandshakeFilter.java`
+- `src/main/java/org/praxisplatform/config/catalog/ExternalComponentCatalogProvider.java`
+- `src/main/java/org/praxisplatform/config/autoconfig/ComponentCatalogAutoConfiguration.java`
 - `src/main/java/org/praxisplatform/config/domain/AiRegistry.java`
 - `src/main/java/org/praxisplatform/config/repository/AiRegistryRepository.java`
 - `src/main/java/org/praxisplatform/config/controller/RegistryIngestionController.java`
 - `src/main/java/org/praxisplatform/config/service/RegistryIngestionService.java`
 - `src/main/java/org/praxisplatform/config/registry/AiRegistryBootstrapService.java`
 - `src/main/java/org/praxisplatform/config/registry/AiRegistryStatusService.java`
+- `src/main/java/org/praxisplatform/config/controller/AiRegistryHealthController.java`
 - `src/main/java/org/praxisplatform/config/controller/AiRegistryTemplateController.java`
 - `src/main/java/org/praxisplatform/config/service/AiRegistryTemplateService.java`
 - `src/main/java/org/praxisplatform/config/controller/AgenticAuthoringManifestController.java`
@@ -31,8 +35,8 @@ Inspect the owner before editing:
 - `src/main/java/org/praxisplatform/config/ai/authoring/AgenticAuthoringEffectCompilerRegistry.java`
 - manifest contract validator, target resolver, validator, effect compiler, capability catalog, and
   presentation-affordance services under `src/main/java/org/praxisplatform/config/ai/authoring/`
-- `src/main/resources/ai-registry/registry-snapshot.json`
-- `docs/ai/contracts/**` and focused registry, bootstrap, manifest, compiler, controller, and OpenAPI tests.
+- `src/main/resources/db/migration/V90__prune_builtin_component_definitions_from_ai_registry.sql`
+- `docs/ai/contracts/**` and focused catalog, registry, bootstrap, manifest, compiler, controller, and OpenAPI tests.
 
 Inspect the Angular producer with `praxis-ai-registry-ingestion` before changing ingestion shape:
 
@@ -45,22 +49,17 @@ Inspect the Angular producer with `praxis-ai-registry-ingestion` before changing
 
 Preserve this ownership chain:
 
-`Angular public API + component metadata + authoring manifest + recipes`
-`-> canonical aggregate ingestion registry`
-`-> POST /api/praxis/config/ai-registry/component-definitions`
-`-> SYSTEM/GLOBAL component_definition records in ai_registry`
-`-> release-scoped RAG documents as a derived index`
-`-> executable /api/praxis/config/ai/authoring/manifests/{componentId}/** projection`
+`Angular public API + component metadata + authoring manifest + schemas`
+`-> npm run catalog:build (io.github.codexrodrigues:praxis-ui-authoring-catalog Data JAR)`
+`-> ComponentCatalogIndex in-memory classpath index (+ praxis.ai.catalog.local-override-path in dev/test)`
+`-> optional tenant-scoped ExternalComponentCatalogProvider / POST /api/praxis/config/ai-registry/component-definitions (custom tenant extensions only)`
+`-> executable /api/praxis/config/ai/authoring/manifests/{componentId}/** & /component-capabilities projection`
 
-The Angular aggregate `dist/praxis-component-registry-ingestion.json` is the canonical generated
-publication input. Package `ai/component-registry.json`, provider projections, compact registry RAG,
-and the backend classpath snapshot are derived artifacts. Regenerate or synchronize them; do not
-edit them as independent sources of truth.
+Built-in `@praxisui/*` component definitions, authoring manifests, capabilities, context packs, and Draft 2020-12 JSON Schemas live in the `praxis-ui-authoring-catalog` Data JAR (`META-INF/praxis/authoring-catalog/catalog-manifest.json`), served in-memory by `ComponentCatalogIndex` with zero built-in `component_definition` rows persisted in PostgreSQL `ai_registry` or `vector_store` (Flyway `V90` prunes obsolete built-in rows and snapshot markers while strictly preserving `registry_type = 'template'` and custom tenant extensions). `AiRegistryBootstrapService` records in-memory readiness (`skipReason = "catalog-in-memory"`), and `ComponentCatalogVersionHandshakeFilter` emits `X-Praxis-Ui-Catalog-Version` and `X-Praxis-Ui-Catalog-Compatibility` headers on `/api/praxis/config/ai/**`, `/api/praxis/config/ai-registry/**`, and `/api/praxis/config/ai-context/**` (returning `409 catalog-version-mismatch` when `praxis.ai.catalog.strict-version-handshake=true`).
 
-The classpath snapshot is an operational fallback/bootstrap artifact. Compare its component count,
-manifest coverage, chunks, hash, version, and `generatedAt` with the current Angular ingestion corpus
-before claiming that the backend represents current platform capabilities. Registry health proves
-configured minimum counts and required IDs, not semantic completeness or release parity.
+The Angular aggregate `dist/praxis-component-registry-ingestion.json` and `praxis-ui-authoring-catalog` Data JAR are generated from the Angular source owners; package `ai/component-registry.json`, provider projections, and compact registry RAG are derived artifacts. Do not hand-edit generated catalog/snapshot artifacts or reintroduce a `registry-snapshot.json` classpath seed.
+
+Compare the Data JAR catalog version, SHA-256, component/family/schema counts, and manifest coverage with the current Angular catalog before claiming the backend represents current platform capabilities. Registry health (`/api/praxis/config/ai-registry/health`) proves `ComponentCatalogIndex` counts, required IDs, and preserved template minimums, not semantic completeness or release parity.
 
 ## Persistence And Scope
 
@@ -68,18 +67,14 @@ configured minimum counts and required IDs, not semantic completeness or release
 
 `registryType + registryKey + componentType + scope + scopeKey`
 
-Current component definitions and templates are persisted as `Scope.SYSTEM` / `GLOBAL`. Ingestion
-headers `X-Tenant-ID` and `X-Env` scope the derived RAG publication identity; they do not silently
-turn the canonical component definition into tenant-owned registry state. Do not invent tenant or
-environment persistence semantics without an explicit public-contract decision.
+Built-in platform components are served exclusively from `ComponentCatalogIndex` (`hasBuiltInComponent(...)`); `RegistryIngestionService` skips built-in IDs with status `"catalog-in-memory"` and persists only custom tenant component extensions (`source = "custom-tenant-extension"`). Templates are persisted as `Scope.SYSTEM` / `GLOBAL`. Ingestion headers `X-Tenant-ID` and `X-Env` scope the derived RAG publication identity for custom extensions; do not invent arbitrary built-in overrides in `ai_registry`.
 
-Keep these record families distinct:
+Keep these distinct:
 
-- `component_definition`: generated component contract, including `componentDefinition.jsonSchema`
-  and optional `authoringManifest`;
+- `ComponentCatalogIndex` (`praxis-ui-authoring-catalog` Data JAR): in-memory built-in component definitions, `authoringManifest`, capabilities, context packs, and schemas;
+- `ExternalComponentCatalogProvider` / custom `component_definition` in `ai_registry`: tenant-scoped custom extensions;
 - `template`: reusable component config plus `aiDescription` and `templateMeta`, with semantic search;
-- `registry_snapshot_metadata`: bootstrap hash, source, location, release identity, count, and time;
-- release-scoped RAG documents: derived retrieval copies, never the persistence source of truth.
+- release-scoped RAG documents: derived retrieval copies for custom extensions/templates/domain catalogs, never the persistence source of truth for built-in components.
 
 Upsert behavior must preserve stable identity and explicitly govern payload, embedding, source,
 status, version, ETag, and timestamps. Do not claim optimistic concurrency or incremental versioning
@@ -87,9 +82,7 @@ unless update tests prove that `version` and `etag` actually change under the do
 
 ## Executable Manifest Boundary
 
-The backend reads an executable manifest only from:
-
-`component_definition.payload.componentDefinition.jsonSchema.authoringManifest`
+The backend resolves executable manifests catalog-first: built-in components are read from `ComponentCatalogIndex`, and `AiRegistryRepository` (`component_definition.payload.componentDefinition.jsonSchema.authoringManifest`) is consulted only for custom tenant extensions when not built-in.
 
 A missing manifest is valid for a consult-only/non-authorable component. It must produce a clear
 not-found/configuration outcome when an executable manifest endpoint is requested; it must not fall
@@ -184,8 +177,8 @@ artifacts, docs/OpenAPI impact, compatibility risk, and minimum proof before edi
 
 Run the smallest local gate that proves the changed boundary:
 
-- ingestion identity, invalid manifests, chunk/RAG publication, bootstrap refresh/prune, and snapshot:
-  `mvn "-Dtest=RegistryIngestionServiceTest,RegistryIngestionServiceIdentityTest,AiRegistryRevisionPolicyTest,AiRegistryBootstrapServiceTest,AiRegistrySnapshotContractTest" test`
+- in-memory catalog, zero-built-in-DB proof, custom ingestion identity, invalid manifests, chunk/RAG publication, and bootstrap readiness:
+  `mvn "-Dtest=ComponentCatalogIndexTest,AiRegistryZeroBuiltInDbCatalogProofTest,AiRegistrySnapshotContractTest,AiRegistryBootstrapServiceTest,AiRegistryStatusServiceTest,RegistryIngestionServiceTest,RegistryIngestionServiceIdentityTest,AiRegistryRevisionPolicyTest" test`
 - executable manifests, target resolution, validators, compilers, and HTTP projection:
   `mvn "-Dtest=AgenticAuthoringManifestServiceTest,AgenticAuthoringManifestControllerTest,AgenticAuthoringManifestContractValidatorTest,AgenticAuthoringTargetResolverRegistryTest,AgenticAuthoringValidatorRegistryTest,AgenticAuthoringEffectCompilerRegistryTest" test`
 - templates object validation, default description, identity-preserving upsert, semantic search,
@@ -193,8 +186,9 @@ Run the smallest local gate that proves the changed boundary:
   `mvn "-Dtest=AiRegistryTemplateServiceTest,AiRegistryTemplateControllerTest" test`
 - public AI contract changes:
   `mvn "-Dtest=AiApiContractOpenApiTest,AiContractSpecConsistencyTest,AiContractV11RetroCompatibilityTest" test`
-- Angular producer changes: focused tool specs, then `npm run validate:catalog` and
-  `npm run validate:authoring-contracts`; use `npm run generate:registry:ingestion` when aggregate
+- Angular producer changes: focused tool specs, then `npm run validate:catalog`,
+  `npm run validate:authoring-contracts`, `npm run catalog:build -- --skip-mvn`, and
+  `npm run validate:authoring-catalog`; use `npm run generate:registry:ingestion` when aggregate
   publication must be regenerated.
 
 Changes to any source in the eleven-source Java compiler closure also affect the receipt in
@@ -222,7 +216,7 @@ Audit one happy path and these adversarial paths:
 - invalid or missing manifest, undeclared operation, unresolved/ambiguous target;
 - destructive edit without confirmation;
 - validator/resolver/compiler declared but not implemented;
-- stale classpath snapshot versus current Angular aggregate;
+- stale `praxis-ui-authoring-catalog` Data JAR version / handshake mismatch (`409 catalog-version-mismatch`) versus current Angular catalog, or custom tenant ingestion attempting to overwrite a built-in component ID;
 - component removal and release-scoped RAG cleanup;
 - malformed template config and cross-component template search;
 - tenant/environment headers incorrectly assumed to change persisted registry scope.
@@ -234,8 +228,8 @@ Reserve GitHub Actions for the final phase/release gate after local proof.
 
 After public registry or manifest changes, review and synchronize as applicable:
 
-- Angular aggregate ingestion registry and package-scoped AI assets;
-- backend classpath snapshot and snapshot contract tests;
+- Angular aggregate ingestion registry, `praxis-ui-authoring-catalog` Data JAR, and package-scoped AI assets;
+- `praxis-config-starter` Data JAR dependency pin (`praxis-ui-authoring-catalog.version`) and catalog contract tests (`AiRegistrySnapshotContractTest`, `AiRegistryZeroBuiltInDbCatalogProofTest`);
 - compact RAG compatibility and provider projections;
 - template plans/uploads and registry sync scripts;
 - `docs/ai/contracts/**`, OpenAPI consistency, public docs/examples, and quickstart smokes.

@@ -53,7 +53,7 @@ Inspect the executable backend, not only the manifest:
 - `AgenticAuthoringTargetResolverRegistry`
 - `AgenticAuthoringValidatorRegistry`
 - `AgenticAuthoringEffectCompilerRegistry`
-- their focused tests and `registry-snapshot.json`
+- their focused tests and `ComponentCatalogIndex` / `AiRegistrySnapshotContractTest` (against `praxis-ui-authoring-catalog` Data JAR)
 
 Read `projects/praxis-charts/AGENTS.md`, `tools/ai-registry/AGENTS.md`, and `praxis-config-starter/AGENTS.md` before code changes. Use `praxis-angular-agents-governance` if local Angular governance is absent or stale.
 
@@ -128,9 +128,9 @@ eligibility or catalog resolution.
 
 ## Registry And Consumer Parity
 
-The Angular manifest, generated ingestion registry, and `praxis-config-starter` classpath snapshot must agree exactly on operation IDs, targets, schemas, validators, effects, handler contracts, `affectedPaths`, and `submissionImpact`. Count equality is insufficient.
+The Angular manifest, generated ingestion registry, `praxis-ui-authoring-catalog` Data JAR, and `praxis-config-starter`'s `ComponentCatalogIndex` must agree exactly on operation IDs, targets, schemas, validators, effects, handler contracts, `affectedPaths`, and `submissionImpact`. Count equality is insufficient.
 
-When source changes cross Angular and backend, do not compensate for a stale snapshot by weakening an Angular handler contract. Update the canonical owner and derived projection in the same cycle, or record the exact drift as a backend follow-up.
+When source changes cross Angular and backend, do not compensate for a stale catalog version by weakening an Angular handler contract. Update the canonical owner and rebuild/publish the `praxis-ui-authoring-catalog` Data JAR (`npm run catalog:build` / `npm run validate:authoring-catalog`) in the same cycle, or record the exact drift as a backend follow-up.
 
 Revisit editor/config/runtime pairing whenever a handler writes `chartDocument`, `queryContext`, resource binding, metrics, axes, or events. A compiled document that renders but is lost on apply/save/reopen is not a successful handler.
 

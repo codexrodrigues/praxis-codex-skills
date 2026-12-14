@@ -54,8 +54,8 @@ Registry publication:
 
 - `tools/ai-registry/generate-registry-ingestion.ts`
 - `tools/ai-registry/validate-authoring-contracts-acceptance.js`
-- generated `dist/praxis-component-registry-ingestion.json`
-- `praxis-config-starter/src/main/resources/ai-registry/registry-snapshot.json`
+- generated `dist/praxis-component-registry-ingestion.json` and `praxis-ui-authoring-catalog` Data JAR (`npm run catalog:build -- --skip-mvn` + `npm run validate:authoring-catalog`)
+- `praxis-config-starter`'s `ComponentCatalogIndex` & `AiRegistrySnapshotContractTest`
 
 Backend execution:
 
@@ -157,7 +157,7 @@ Re-run the full chain when any of these change:
 - registry generation, component metadata, snapshot ingestion, context packs, quick replies, diagnostics, previews, or apply payloads;
 - dashboard chart documents or backend payload adapters.
 
-Compare generated registry content with the Angular source and backend snapshot. Update derived assets in the same cycle when public semantics change. If no update is required, state why.
+Compare generated registry content and Data JAR catalog (`praxis-ui-authoring-catalog`) with the Angular source and `ComponentCatalogIndex`. Update derived assets in the same cycle when public semantics change. If no update is required, state why.
 
 ## Validation Matrix
 
@@ -179,6 +179,8 @@ Registry publication:
 
 ```bash
 npm run generate:registry:ingestion
+npm run catalog:build -- --skip-mvn
+npm run validate:authoring-catalog
 npm run validate:authoring-contracts
 ```
 

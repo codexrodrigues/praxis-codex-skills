@@ -109,6 +109,13 @@ runtime described above.
    `derivePageChildRuntimeId` for stable page/widget identities. Titles never
    choose routes. Deriving an ID alone does not suppress personal persistence;
    the owning adapters must provide that runtime behavior.
+6. Governed page authoring admits `registered-native`, `published-page`, and
+   `authored-draft` (`PageSourceReferenceAuthored` omitting null/undefined
+   `sourceRef` on the wire) across the **35** admitted widgets in
+   `GOVERNED_PAGE_ADMITTED_WIDGET_IDS`. Reopen receipts project `UiLayoutDraftWorkspacePageChild`
+   (`componentId`, `authoringDocumentType`, `authoringSchemaRef`, `authoringSchemaVersion`,
+   `baseline`, `working`, `source`, optional `widgetKey` / `request`), and
+   `childSources` entries require canonical lowercase 36-char UUID `widgetKey` values.
 
 Compare derived fixture provenance/hashes with the integrated Config source and
 run `page-publication/*.spec.ts` plus `ui-layout-json.util.spec.ts`. Public API

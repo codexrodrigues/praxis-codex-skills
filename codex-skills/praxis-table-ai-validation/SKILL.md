@@ -45,7 +45,7 @@ Inspect `tools/ai-registry/AGENTS.md` when registry ingestion or component autho
 - Author contextual detail only through declared operations such as `detail.configure`, `detail.source.configure`, and `detail.presentation.configure`. Retrieve the current manifest before selecting an operation and keep row expansion interaction separate from the shared `behavior.detail` source/presentation contract.
 - Source-only operations must preserve presentation and unknown extensions. Validate resource/source fallback completeness and cycles, inline Rich Content documents and class names, and action references against declared row actions.
 - A validator name in a manifest is insufficient. The owning `praxis-config-starter` registry must dispatch executable validation with failing and passing contract tests, and its effect compiler must materialize the same canonical path used by the Angular runtime.
-- When the table authoring manifest changes, regenerate the ingestion registry into the explicit Config Starter destination, update the snapshot hash contract, and validate both the frontend catalog and backend classpath snapshot before integration.
+- When the table authoring manifest changes, regenerate the ingestion registry (`npm run generate:registry:ingestion`), rebuild/validate the `praxis-ui-authoring-catalog` Data JAR (`npm run catalog:build` / `npm run validate:authoring-catalog`), and validate both the Angular catalog and `praxis-config-starter`'s `ComponentCatalogIndex` / `AiRegistrySnapshotContractTest` before integration.
 
 ## Intent Guardrail
 
@@ -58,7 +58,7 @@ When a required operation is missing, model or extend the canonical AI/tool cont
 - Manifest changes: `praxis-table-authoring-manifest.spec.ts` and table authoring registry specs.
 - Component edit plans: `table-component-edit-plan` specs and AI adapter specs.
 - Runtime operations: `table-agentic-authoring-turn-flow.spec.ts`, `table-ai.adapter.spec.ts`, and E2E flows for selected records, filters, export, and consultative follow-up.
-- AI registry: `npm run generate:registry:ingestion` and `npm run validate:catalog` when the manifest/catalog surface changes.
+- AI registry & catalog: `npm run generate:registry:ingestion`, `npm run validate:catalog`, `npm run catalog:build -- --skip-mvn`, and `npm run validate:authoring-catalog` when the manifest/catalog surface changes.
 - Contextual detail: `table-detail-operations.spec.ts`, detail authoring/editor specs, backend `TableDetailAuthoringSemanticsTest`, effect-compiler and validator-registry tests, `AgenticAuthoringManifestServiceTest`, and `AiRegistrySnapshotContractTest`.
 - Browser-real AI: use focused Playwrights such as `table-ai-assistant-component-edit-plan`, `table-ai-assistant-selection-context`, `table-ai-assistant-consultative-follow-up`, and opt-in live matrix only when live AI is intentionally required.
 - Managed Agents API previews: keep host HTTP/provider qualification separate from the Angular rendering proof. Feed the server-emitted `pagePreview`, `currentPreview`, real response/filter schemas, and sample rows to `table-agents-api-host-pilot.playwright.spec.ts`; require the existing table input `configPersistenceStrategy: 'volatile'` and assert the compiled columns and filters without another AI call or autonomous write. This browser proof alone is not a full HTTP authoring E2E.
