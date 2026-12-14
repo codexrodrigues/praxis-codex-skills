@@ -47,13 +47,13 @@ For include/exclude pairs:
 
 ```java
 @UISchema(label = "Mostrar status", controlType = FieldControlType.INLINE_MULTISELECT,
-        helpText = "Mostra apenas missões nos status selecionados.", icon = "mi:toggle_on")
+        helpText = "Mostra apenas missões nos status selecionados.", icon = "toggle_on")
 @Filterable(operation = Filterable.FilterOperation.IN, relation = "status")
 @Schema(description = "Conjunto de fases que devem aparecer no resultado da busca.")
 private List<MissaoStatus> statusIn;
 
 @UISchema(label = "Ocultar status", controlType = FieldControlType.INLINE_MULTISELECT,
-        helpText = "Remove do resultado as missões nos status selecionados.", icon = "mi:toggle_off")
+        helpText = "Remove do resultado as missões nos status selecionados.", icon = "toggle_off")
 @Filterable(operation = Filterable.FilterOperation.NOT_IN, relation = "status")
 @Schema(description = "Conjunto de fases que devem ser removidas do resultado da busca.")
 private List<MissaoStatus> statusNotIn;
@@ -161,7 +161,7 @@ requires an `endpoint` attribute, but the canonical published contract is `x-ui.
     endpoint = ApiPaths.Procurement.SUPPLIERS_SUPPLIER_LOOKUP_OPTIONS,
     valueField = "id",
     displayField = "label",
-    icon = "mi:business"
+    icon = "business"
 )
 private Integer supplierId;
 ```
