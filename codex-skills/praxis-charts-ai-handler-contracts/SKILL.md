@@ -13,7 +13,7 @@ Pair it with:
 
 - `praxis-ai-authoring-manifests` for shared operation/effect invariants.
 - `praxis-config-ai-registry-manifests` when backend manifest projection, executable registries, or compile/apply semantics are involved.
-- `praxis-ai-registry-ingestion` for generated Angular registry assets and snapshot comparison.
+- `praxis-ai-registry-ingestion` for generated Angular registry assets and `praxis-ui-authoring-catalog` Data JAR parity.
 - `praxis-charts-authoring-catalogs` for governed resource, field, and target descriptors.
 - `praxis-charts-analytics-interactions` for stats, query context, cross-filter, drilldown, and selection runtime behavior.
 - `praxis-charts-authoring-settings` and `praxis-charts-runtime-data` when a compiled path is consumed by the editor or runtime.
@@ -30,7 +30,7 @@ Ownership is intentional:
 - `@praxisui/charts` owns `PraxisXUiChartContract`, the Chart manifest, editor paths, runtime model, and public component surface.
 - `praxis-config-starter` owns executable manifest projection, target resolvers, validator registry, domain compiler registry, diagnostics, and compile/apply policy.
 - metadata/resource capability owners provide resource, field, stats, action, and target authority; a handler consumes those decisions and does not recreate them locally.
-- the AI registry projects the manifest. Generated `dist/` files and backend snapshots are derived evidence, never the source to patch by hand.
+- the AI registry and `praxis-ui-authoring-catalog` Data JAR project the manifest. Generated `dist/` files and Data JAR / `ComponentCatalogIndex` artifacts are derived evidence, never the source to patch by hand.
 
 Do not decide intent from words such as "trend" or "ranking". Semantic resolution selects the operation first; aliases or fuzzy matching may only rank candidates within that governed operation.
 

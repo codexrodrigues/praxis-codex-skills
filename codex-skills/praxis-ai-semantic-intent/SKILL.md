@@ -105,7 +105,7 @@ Domain Catalog hints, or copied display labels cannot by themselves authorize a
 shared-rule route, component edit, preview, apply, or repair retry.
 
 Treat missing registry/RAG/provider projection evidence as unresolved grounding,
-not as semantic absence. If component registry, ingestion corpus, backend snapshot,
+not as semantic absence. If component registry, ingestion corpus, `ComponentCatalogIndex` (`praxis-ui-authoring-catalog` Data JAR),
 runtime observation, or package AI asset evidence is missing or lossy, the resolver
 must re-ground through the canonical source/provider/backend contract or ask a
 clarification. Do not use the missing projection to infer that a component,

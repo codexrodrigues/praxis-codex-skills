@@ -1,6 +1,6 @@
 ---
 name: praxis-config-ai-registry-manifests
-description: Use when implementing, reviewing, debugging, or validating praxis-config-starter AI registry persistence, component registry ingestion, bootstrap snapshots, templates, semantic search, RAG publication, executable authoring manifest projection, target resolution, validators, effect compilers, presentation affordances, or /api/praxis/config/ai-registry/** and /api/praxis/config/ai/authoring/manifests/** contracts.
+description: Use when implementing, reviewing, debugging, or validating praxis-config-starter in-memory Data JAR component catalog (`ComponentCatalogIndex` / `praxis-ui-authoring-catalog`), custom `ai_registry` extensions and templates, in-memory catalog readiness, semantic search, RAG publication, executable authoring manifest projection, target resolution, validators, effect compilers, presentation affordances, or /api/praxis/config/ai-registry/** and /api/praxis/config/ai/authoring/manifests/** contracts.
 ---
 
 # Praxis Config AI Registry Manifests
@@ -93,7 +93,7 @@ projections, not executable manifests. `AgenticAuthoringManifestService.getManif
 read them as a fallback source. If a child dynamic-fields component appears to have profile chunks but
 `/api/praxis/config/ai/authoring/manifests/{componentId}` cannot resolve an executable manifest,
 audit the aggregate family `authoringManifest`, component-definition payload, Angular ingestion
-projection, and backend registry snapshot instead of compiling from the child projection.
+projection, and `ComponentCatalogIndex` (`praxis-ui-authoring-catalog` Data JAR) instead of compiling from the child projection.
 
 For an authorable component, preserve the complete chain:
 
@@ -198,7 +198,7 @@ Run `UiCompositionGoldenCorpusRunnerTest` alongside the affected service tests; 
 green result does not establish source/class closure integrity.
 When source/class hashes change, regenerate only `compilerReceipts.java` from the runner report's
 `compilerIdentity.sourceReceipt`; review the closure and keep all corpus cases and expected
-projections intact. Re-run the golden/compiler/template-resolver/snapshot gate documented in
+projections intact. Re-run the golden/compiler/template-resolver/catalog-contract gate (`AiRegistrySnapshotContractTest`) documented in
 `docs/ai/agentic-authoring/ui-composition-compiler-parity-corpus-v1.md`, including deliberate
 mismatch tests. Do not weaken receipt validation to publish a release. When the first run detects stale receipt
 hashes, preserve its RED report and require every semantic case to pass before deriving the new

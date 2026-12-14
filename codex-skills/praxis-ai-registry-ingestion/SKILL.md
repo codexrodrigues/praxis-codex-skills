@@ -69,9 +69,9 @@ Preserve the generated corpus and its provenance. Compare Data JAR `catalogVersi
 - If quick replies, semantic decisions, or component edit plans cite registry/RAG/provider projections, they must reference projected manifest operations and targets by stable ids. A projection that loses those ids is derived-artifact drift to repair at the source, not permission for backend, UI, or agents to fall back to text matching.
 - Treat missing fields, components, manifests, operations, ports, presets, or chunks in generated registry artifacts as projection
   loss or source/extractor drift until proven otherwise. Absence from `component-docs.json`, the ingestion corpus, RAG/provider
-  projections, package assets, or backend snapshots is not proof that the component, capability, authoring manifest, or backend
+  projections, package assets, or `ComponentCatalogIndex` (`praxis-ui-authoring-catalog` Data JAR) is not proof that the component, capability, authoring manifest, or backend
   support does not exist. Re-audit the owner source, provider registration, extractor support, generated artifact lineage, and
-  backend snapshot before declaring a platform contract gap.
+  Data JAR catalog (`ComponentCatalogIndex`) before declaring a platform contract gap.
 - Preserve the runtime observation contract chunk and its `untrusted_frontend_observation` boundary. Observations require backend grounding into canonical context before they influence an answer; registry text cannot grant read/tool/apply authority.
 - Catalog governance must reject duplicate IDs/selectors, invalid paths, incomplete target/validator/effect evidence, unconfirmed destructive work, ambiguous targets without policy, inconsistent control profiles, and lost trust boundaries. Repair the source owner or validator, never weaken the gate to pass a local artifact.
 - If a dynamic-fields child entry is missing `authoringManifestProfiles`, or has a profile that is

@@ -110,7 +110,7 @@ runtime described above.
    choose routes. Deriving an ID alone does not suppress personal persistence;
    the owning adapters must provide that runtime behavior.
 6. Governed page authoring admits `registered-native`, `published-page`, and
-   `authored-draft` (`PageSourceReferenceAuthored` omitting null/undefined
+   `authored-draft` (`PageSourceReferenceAuthoredDraft`, omitting null/undefined
    `sourceRef` on the wire) across the **35** admitted widgets in
    `GOVERNED_PAGE_ADMITTED_WIDGET_IDS`. Reopen receipts project `UiLayoutDraftWorkspacePageChild`
    (`componentId`, `authoringDocumentType`, `authoringSchemaRef`, `authoringSchemaVersion`,

@@ -24,7 +24,7 @@ Pair it with:
 Treat these as distinct proofs:
 
 1. **Declaration**: the Angular manifest declares targets, operations, schemas, validators, effects, examples, and handler contracts.
-2. **Publication**: registry tooling projects that exact manifest into `praxis-component-registry-ingestion.json`, and `praxis-config-starter` ingests or snapshots it without semantic drift.
+2. **Publication**: registry tooling projects that exact manifest into `praxis-component-registry-ingestion.json` and the `praxis-ui-authoring-catalog` Data JAR (`npm run catalog:build`), and `praxis-config-starter`'s `ComponentCatalogIndex` serves it in-memory without semantic drift.
 3. **Execution**: the backend resolves targets, validates grounded input, compiles canonical effects, rejects unsupported semantics, and produces a document that the editor and runtime can read back unchanged.
 
 The canonical flow is:
@@ -154,7 +154,7 @@ Re-run the full chain when any of these change:
 - `PraxisXUiChartContract`, data source, query context, event, sizing, theme, motion, state, or stats models;
 - chart editor editable paths, runtime inputs/outputs, mapper behavior, or public exports;
 - manifest targets, operations, validators, examples, effects, or handler contracts;
-- registry generation, component metadata, snapshot ingestion, context packs, quick replies, diagnostics, previews, or apply payloads;
+- registry generation, component metadata, `praxis-ui-authoring-catalog` Data JAR packaging, context packs, quick replies, diagnostics, previews, or apply payloads;
 - dashboard chart documents or backend payload adapters.
 
 Compare generated registry content and Data JAR catalog (`praxis-ui-authoring-catalog`) with the Angular source and `ComponentCatalogIndex`. Update derived assets in the same cycle when public semantics change. If no update is required, state why.
