@@ -27,6 +27,7 @@ Fail the UI if any item is true:
 - More than two nested framed surfaces appear in the same region without strong structural reason.
 - The primary action is not identifiable.
 - Empty state consumes a large region without telling the user the next action.
+- An operational data table opens with Column 1 predominantly blank/`—` (e.g., an unintended sparse/computed metric or unnumbered column ahead of the primary business identifier/description).
 - Focus state is invisible or visually inconsistent.
 - Mobile or narrow layouts require horizontal scrolling for normal use.
 - Dark theme relies mostly on borders instead of hierarchy, spacing, and surface contrast.

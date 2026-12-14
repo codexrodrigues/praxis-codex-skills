@@ -61,15 +61,16 @@ private List<MissaoStatus> statusNotIn;
 
 For date ranges and relative dates:
 
-- `BETWEEN` fields usually use `DATE_RANGE` or `DATE_TIME_RANGE`.
-- `ON_DATE` fields usually use `DATE_PICKER`.
+- `BETWEEN` fields usually use `DATE_RANGE`, `DATE_TIME_RANGE`, or `INLINE_DATE_RANGE` with typed `@UiDateRange` (`builtInShortcuts`, `@UiDateRangePreset`, `quickPresets*`) and `@UiInlineOverlay` (`applyMode`, `@UiOverlayAction`).
+- Clock- or tenant-dependent business periods (e.g. current payroll competence or fiscal quarter) must use the request-scoped `DateRangeShortcutProvider` SPI (`context.referenceDate(ZoneId)`, `withOrder`, `withPlacement`) in `/schemas/filtered`, never hardcoded or baked into `CustomOpenApiResolver`.
+- `ON_DATE` fields usually use `DATE_PICKER` (inheriting omitted `@UiFormat(locale, displayFormat)` from `ResponseDTO` automatically via `FilterFieldMetadataInheritanceSupport`).
 - `IN_LAST_DAYS`/`IN_NEXT_DAYS` fields usually use integer input with helper text.
-- `INLINE_RELATIVE_PERIOD` fields must publish explicit allowed options when the UX uses presets.
+- `INLINE_RELATIVE_PERIOD` fields publish static options via `@UISchema(optionItems = ...)` / `optionEnum = ...` (or omit when localized component defaults suffice) instead of `relativePeriodOptions` JSON strings.
 
 For monetary ranges (`BETWEEN` + `PRICE_RANGE` / `INLINE_CURRENCY_RANGE`):
 
 - A single `List<BigDecimal>` field annotated with `@Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "...", inline = true)` handles closed intervals (`[min, max]`), lower-only (`[min]`/`[min, null]`), upper-only (`[null, max]`), and exact (`[v, v]`) bounds natively (`requireTwoBounds` is `false` for `BETWEEN` and `true` only for `BETWEEN_EXCLUSIVE`).
-- Enrich `@UISchema` with `numericMin`/`numericMax`/`numericStep`, a lowercase `snake_case` Material icon, and canonical `FieldConfigProperties` `extraProperties` validated by `x-ui-field.schema.json`:
+- Enrich `@UISchema` with `numericMin`/`numericMax`/`numericStep`, a lowercase `snake_case` Material icon, and typed `@UiFormat`, `@UiRange` (`@UiRangePreset`), and `@UiInlineOverlay` annotations (`8.0.0-rc.217+`; reserve `extraProperties` strictly for untyped keys such as `inlineDistribution`):
 
 ```java
 @Schema(description = "Faixa de orçamento permitido para filtrar contratos dentro dos limites financeiros.")
@@ -81,18 +82,26 @@ For monetary ranges (`BETWEEN` + `PRICE_RANGE` / `INLINE_CURRENCY_RANGE`):
     numericMin = "0",
     numericMax = "100000",
     numericStep = "100",
-    icon = "payments",
-    extraProperties = {
-        @ExtensionProperty(name = "currency", value = "BRL"),
-        @ExtensionProperty(name = "locale", value = "pt-BR"),
-        @ExtensionProperty(name = "inlinePanelTitle", value = "Orçamento do contrato"),
-        @ExtensionProperty(name = "inlinePanelIcon", value = "payments"),
-        @ExtensionProperty(name = "showAnchors", value = "auto"),
-        @ExtensionProperty(name = "operatorModes", value = "[\"between\",\"gte\",\"lte\",\"eq\"]"),
-        @ExtensionProperty(name = "sliderStep", value = "500"),
-        @ExtensionProperty(name = "quickPresets", value = "[{\"id\":\"upto-5k\",\"label\":\"Até R$ 5 mil\",\"maxPrice\":5000,\"mode\":\"lte\"}]")
+    icon = "payments"
+)
+@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)
+@UiRange(
+    panelTitle = "Orçamento do contrato",
+    panelIcon = "payments",
+    showAnchors = UiAutoBoolean.AUTO,
+    operatorModes = {
+        RangeOperatorMode.BETWEEN,
+        RangeOperatorMode.GTE,
+        RangeOperatorMode.LTE,
+        RangeOperatorMode.EQ
+    },
+    defaultOperatorMode = RangeOperatorMode.BETWEEN,
+    sliderStep = "500",
+    presets = {
+        @UiRangePreset(id = "upto-5k", label = "Até R$ 5 mil", max = "5000", mode = RangeOperatorMode.LTE)
     }
 )
+@UiInlineOverlay(applyMode = DateRangeOverlayApplyMode.EXPLICIT)
 @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "budgetAmount", inline = true)
 private List<BigDecimal> budgetBetween;
 ```

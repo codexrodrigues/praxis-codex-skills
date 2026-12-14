@@ -32,6 +32,7 @@ from java_resource_audit import (
     reactive_determination_issues,
     quick_filter_concentration_issues,
     filter_query_advisories,
+    dto_sort_and_order_issues,
 )
 
 
@@ -400,6 +401,83 @@ class CompletenessRegression(unittest.TestCase):
         res_strict_adv = self.fixture_audit(True, extra_args=("--fail-on-advisories",))
         self.assertEqual(res_strict_adv.returncode, 1, res_strict_adv.stdout + res_strict_adv.stderr)
         self.assertIn("[inline-filter-absent]", res_strict_adv.stdout)
+
+    def test_check_17_sort_order_and_computed_getter_contracts(self):
+        dto_src = '''
+        class SampleResponseDTO {
+            @UISchema(label="Code", order=10)
+            private String code;
+            @UISchema(label="Name", order=10)
+            private String name;
+            @UISchema(label="Status")
+            private String status;
+            @UISchema(label="Manager", order=30, sortable=false, sortPath="manager.name")
+            private String managerName;
+            @UISchema(label="Department", order=40, sortable=true)
+            @DomainLineage(sourcePaths={"departmentId"}, transformation=DomainLineageTransformation.DERIVED)
+            private String departmentName;
+
+            @UISchema(label="Active Days", order=50)
+            @MicroVisualization(kind=MicroVisualizationKind.METRIC_BADGE, fallbackText="N/A")
+            public Long getActiveDays() { return null; }
+        }
+        '''
+        fields = [
+            ("String", "code", '@UISchema(label="Code", order=10)'),
+            ("String", "name", '@UISchema(label="Name", order=10)'),
+            ("String", "status", '@UISchema(label="Status")'),
+            ("String", "managerName", '@UISchema(label="Manager", order=30, sortable=false, sortPath="manager.name")'),
+            ("String", "departmentName", '@UISchema(label="Department", order=40, sortable=true) @DomainLineage(sourcePaths={"departmentId"}, transformation=DomainLineageTransformation.DERIVED)'),
+        ]
+        hard, adv = dto_sort_and_order_issues("SampleResponseDTO", {"SampleResponseDTO": info("SampleResponseDTO", dto_src)}, fields)
+        joined_hard = "\n".join(hard)
+        joined_adv = "\n".join(adv)
+        self.assertIn("[uischema-mixed-explicit-and-omitted-order]", joined_hard)
+        self.assertIn("[uischema-duplicate-positive-order]", joined_hard)
+        self.assertIn("[uischema-sortable-conflict]", joined_hard)
+        self.assertIn("[uischema-computed-getter-sortable]", joined_hard)
+        self.assertIn("[derived-sortable-without-sortpath]", joined_adv)
+        self.assertIn("[microviz-computed-missing-emptytext]", joined_adv)
+
+        clean_src = '''
+        class CleanResponseDTO {
+            @UISchema(preset=UISchemaPreset.ENTERPRISE_ID)
+            private Long id;
+            @UISchema(label="Code", order=10)
+            private String code;
+            @UISchema(label="Manager", order=20, sortPath="manager.name")
+            private String managerName;
+
+            @UISchema(label="Active Days", order=30, sortable=false)
+            @MicroVisualization(kind=MicroVisualizationKind.METRIC_BADGE, emptyText="Open-ended")
+            public Long getActiveDays() { return null; }
+        }
+        '''
+        clean_fields = [
+            ("Long", "id", '@UISchema(preset=UISchemaPreset.ENTERPRISE_ID)'),
+            ("String", "code", '@UISchema(label="Code", order=10)'),
+            ("String", "managerName", '@UISchema(label="Manager", order=20, sortPath="manager.name")'),
+        ]
+        hard_clean, adv_clean = dto_sort_and_order_issues("CleanResponseDTO", {"CleanResponseDTO": info("CleanResponseDTO", clean_src)}, clean_fields)
+        self.assertEqual(hard_clean, [])
+        self.assertEqual(adv_clean, [])
+
+        tv_src = '''
+        @TableView(columns={"code", "status"})
+        class TableViewDTO {
+            @UISchema(label="Code", order=10)
+            private String code;
+            @UISchema(label="Status")
+            private String status;
+        }
+        '''
+        tv_fields = [
+            ("String", "code", '@UISchema(label="Code", order=10)'),
+            ("String", "status", '@UISchema(label="Status")'),
+        ]
+        hard_tv, adv_tv = dto_sort_and_order_issues("TableViewDTO", {"TableViewDTO": info("TableViewDTO", tv_src)}, tv_fields)
+        self.assertEqual(hard_tv, [])
+        self.assertEqual(adv_tv, [])
 
 if __name__=="__main__":
     unittest.main()

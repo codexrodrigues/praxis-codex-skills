@@ -67,6 +67,7 @@ Also inspect `projects/praxis-settings-panel/AGENTS.md` and the Settings Panel b
 - Distinguish the selected-record document from shell states. Zero, multiple, off-page, loading, blocked, and error states remain localized Table messages unless the runtime contract explicitly supports rich state documents.
 - `emptyBehavior=hide` must remove the panel geometry when no eligible selected record or renderable content exists. `emptyBehavior=message` must expose a useful localized instruction. Missing height defaults to dynamic; fixed height requires a positive pixel value and an internal overflow strategy.
 - Rich Content action references must resolve to declared table row actions. The editor may configure the reference and presentation, but it must not invent or authorize a domain action.
+- Respect `PLAT-EVO-34` column ordering and `DENY SORT` locks: resolve column order through `orderTableColumns` (preserving `0` assigned by drag-and-drop ahead of unnumbered columns), and never allow saved/authored column overrides to re-enable `sortable = true` when schema/authorization marks `fieldAccess.forbiddenFieldUses.includes('SORT')` or `fieldAccess.visible === false`.
 
 Column visibility, reorder, resize, auto-fit, density, and other runtime
 customizations must serialize through one persistence lane. Queue/coalesce
