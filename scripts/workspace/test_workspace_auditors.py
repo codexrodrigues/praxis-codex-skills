@@ -152,7 +152,7 @@ class AngularHostCompletenessTests(unittest.TestCase):
             )
             checks, routes = ANGULAR.evaluate_host(Path(tmp), expected_routes=2)
             self.assertEqual(routes, 2)
-            self.assertEqual(len(checks), 11)
+            self.assertEqual(len(checks), 12)
             self.assertTrue(all(c["passed"] for c in checks), checks)
 
     def test_custom_surface_opener_and_low_routes_fail(self) -> None:
@@ -219,6 +219,73 @@ class AngularHostCompletenessTests(unittest.TestCase):
             c11_strict = next(c for c in checks_strict if c["id"] == 11)
             self.assertFalse(c11_strict["passed"])
             self.assertIn("empCodigo", str(c11_strict["detail"]))
+
+    def test_per_resource_filter_isolation_and_rich_callout_drawer_parity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ui_src = root / "ui" / "src" / "app"
+            ui_src.mkdir(parents=True)
+            be_src = root / "be" / "src" / "main" / "java" / "demo"
+            be_src.mkdir(parents=True)
+            (be_src / "DemoApiPaths.java").write_text(
+                'public final class DemoApiPaths {\n'
+                '  public static final String BASE_PATH = "/api/demo";\n'
+                '  public static final String ORDERS = BASE_PATH + "/orders";\n'
+                '  public static final String CUSTOMERS = BASE_PATH + "/customers";\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            (be_src / "OrderFilterDTO.java").write_text(
+                "public class OrderFilterDTO { private String orderCode; }\n",
+                encoding="utf-8",
+            )
+            (be_src / "CustomerFilterDTO.java").write_text(
+                "public class CustomerFilterDTO { private String taxId; }\n",
+                encoding="utf-8",
+            )
+            (be_src / "OrderResponseDTO.java").write_text(
+                "public class OrderResponseDTO { private String orderCode; }\n",
+                encoding="utf-8",
+            )
+            (be_src / "OrderController.java").write_text(
+                '@ApiResource(value = DemoApiPaths.ORDERS, resourceKey = "demo.orders")\n'
+                "public class OrderController extends AbstractReadOnlyResourceController<OrderResponseDTO, Long, OrderFilterDTO> {}\n",
+                encoding="utf-8",
+            )
+            (ui_src / "catalog.ts").write_text(
+                """
+                export const ENTRIES = [{
+                  normalizedResourcePath: 'demo/orders',
+                  loadMetadata: () => ({ nested: { a: 1 } }),
+                  inlineFilterFields: ['orderCode', 'taxId'],
+                }];
+                export const DETAIL_DOC = {
+                  kind: 'praxis.rich-content',
+                  nodes: [{ type: 'callout', title: 'X', messageExpr: "'Code: ' + coalesce(row.orderCode, '-')" }],
+                };
+                export const ORDER_ANALYTICAL_DRAWER_CONFIG: PraxisAnalyticalDrawerSchema = {
+                  titleExpr: '= coalesce(row.nonExistentField, "-")',
+                  subtitleExpr:
+                    'Multiline ' +
+                    coalesce(row.multilineGhost, '-'),
+                };
+                export const REGISTRY = { 'demo/orders': ORDER_ANALYTICAL_DRAWER_CONFIG };
+                """,
+                encoding="utf-8",
+            )
+            checks, _ = ANGULAR.evaluate_host(
+                root / "ui",
+                backend_root=root / "be",
+                strict_drawer_parity=True,
+            )
+            by_id = {c["id"]: c for c in checks}
+            self.assertFalse(by_id[11]["passed"])
+            self.assertIn("taxId", str(by_id[11]["detail"]))
+            self.assertIn("FilterDTO for 'demo/orders'", str(by_id[11]["detail"]))
+            self.assertFalse(by_id[12]["passed"])
+            self.assertIn("coalesce(", str(by_id[12]["detail"]))
+            self.assertIn("nonExistentField", str(by_id[12]["detail"]))
+            self.assertIn("multilineGhost", str(by_id[12]["detail"]))
 
 
 if __name__ == "__main__":
