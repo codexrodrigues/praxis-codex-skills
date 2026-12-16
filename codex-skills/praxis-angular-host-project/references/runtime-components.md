@@ -34,7 +34,7 @@ Remote minimum after host bootstrap:
 </praxis-table>
 ```
 
-Use a local `TableConfig` only for host presentation decisions such as selected columns, renderers, density, action placement, or local visual preferences. Let the backend publish schema, filters, surfaces, capabilities, option sources, and export/action availability.
+Use a local `TableConfig` only for explicit opt-in host presentation decisions (scoped by `resourceKey`/slug — never apply a global status-label override map or hardcoded full `columns` array over unrelated resources, and remember non-empty `alwaysVisibleFields`/`inlineFilterFields` shadow backend `@Filterable(inline = true)` fields). Let the backend publish schema (`@TableView`, `@UISchema`), filters, surfaces, capabilities, option sources, and export/action availability.
 
 When a host supplies `TableConfig` only to stabilize a migration screen, use the public config surface for table chrome. For example, disable the table assistant affordance with `ai.assistant.enabled=false` unless the screen has an approved assistant use case; do not hide it with selectors against internal table DOM.
 
@@ -67,7 +67,7 @@ Use operation-specific `schemaUrl`, `submitUrl`, and `submitMethod` when the bac
 
 Host-only/transient fields belong in local `FormConfig.fieldMetadata` with source/transient/submit policy semantics, not as fake backend DTO fields.
 
-A local `FormConfig` may be used as a temporary layout bridge while backend metadata or generated layout quality catches up. Do not promote it as the canonical migration pattern when the layout semantics belong in `x-ui`, generated presets, or the shared runtime. Record the removal trigger when the bridge compensates for a platform/runtime gap.
+A local `FormConfig` may be used as a temporary layout bridge while backend metadata or generated layout quality catches up. Honor schema-driven `x-ui.formLayout` (`@FormLayout`) by default instead of maintaining inverted allowlists that force resources to `'flat'`. Do not promote a local layout as the canonical migration pattern when the layout semantics belong in `x-ui`, generated presets, or the shared runtime. Record the removal trigger when the bridge compensates for a platform/runtime gap.
 
 ## CRUD
 

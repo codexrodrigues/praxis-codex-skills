@@ -65,7 +65,8 @@ Use `<praxis-chart [chartDocument]="...">` for governed chart documents. Use `[c
 
 Before building custom dashboard cards, KPI wrappers, ladder timelines, or waterfall tables in host code, register `providePraxisChartsWidgets()` (alongside `providePraxisCharts()`) and consume the turnkey `@praxisui/charts` components:
 
-- **`<praxis-analytics-presentation>`**: Auto-hydrates `/schemas/filtered` (`x-ui.analytics`) and `/capabilities` (`stats.supported`) from `[resourcePath]` (with `[filterOperation]` and `[schemaType]`, defaulting to `'post'` / `'response'`), and normalizes cross-filters through `[coerceCrossFilters]="true"` + `cross-filter-coercion.util.ts` (`coerceCrossFilterValue`, `coerceCrossFilterPayload`, `mergeCrossFiltersIntoQueryContext`).
+- **`<praxis-analytics-presentation>`**: Auto-hydrates `/schemas/filtered` (`x-ui.analytics`) and `/capabilities` (`stats.supported`) from `[resourcePath]` (with `[filterOperation]` and `[schemaType]`, defaulting to `'post'` / `'response'`), exports `PraxisAnalyticsPresentationInputs` as its Draft 2020-12 authoring contract in the AI catalog, and normalizes cross-filters through `[coerceCrossFilters]="true"` + `cross-filter-coercion.util.ts` (`coerceCrossFilterValue`, `coerceCrossFilterPayload`, `mergeCrossFiltersIntoQueryContext`).
+- **`<praxis-chart>` Epistemic & Reading Guide Inputs**: Admits `readingGuide`, `showInlineReadingGuideTrigger`, `epistemicBadgeVariant`, `showExplainWithAiAction`, `resourcePath`, and `projectionKey` across runtime, Page Builder, and `PageBuilderEffectCompiler` (`ALLOWED_PRAXIS_CHART_INPUTS`).
 - **`<praxis-analytics-cockpit>`**: Turnkey multi-projection cockpit supporting `[resourcePath]`, `[analytics]`, `[config]`, `[queryContext]`, `[availableFamilies]` (`['chart', 'analytic-table', 'kpi']`), `[surfaceVariant]`, and emitting `queryContextChange`, `crossFilterApplied`, `recordOpen`, and `drillDown`.
 - **`<praxis-progression-ladder>`**: Schema-driven (`[resourcePath]` + `[queryContext]` reading root `x-ui.progression`) or document-driven career/step progression visualizer with 4 variants (`staircase`, `pillars`, `matrix-2d`, `ribbon-compact`), `stepSelect`, `bridgeAction`, and `variantChange`.
 - **`<praxis-calculation-waterfall>`**: Turnkey explainable `@CalculationMemory` waterfall visualizer accepting `[calculationMemory]`, `[title]`, and `[currencyCode]` (`'BRL'`) and emitting `stepSelect` and `trailChange`.
@@ -126,9 +127,9 @@ is runtime presentation, not a new governed analytics metric or chart catalog.
 
 For `<praxis-micro-visualization>`, inspect
 `projects/praxis-charts/src/lib/components/praxis-micro-visualization/praxis-micro-visualization.component.ts`
-and its spec, plus the Core presentation model and HTML renderer. This path
+and its spec, plus `@praxisui/core/micro-visualization` (`PraxisMicroVisualizationComponent` and the Core presentation model). This path
 consumes `PraxisPresentationVisualizationConfig`; it does not need ECharts or a
-new `x-ui.chart` document. Use `praxis-core-runtime-contracts` for the canonical
+new `x-ui.chart` document (do not revive removed HTML string renderers). Use `praxis-core-runtime-contracts` for the canonical
 distribution validity and denominator policy. Do not add consumer repair logic.
 
 For `stackedBar` outside table cells, opt into the complete category legend with
@@ -149,11 +150,11 @@ Preserve proportions and shadow halos: no width/scale/clip-path reveal. A zero
 segment has no shadow even with host effects; its legend swatch keeps its style.
 
 Use `PraxisI18nService.getLocale()` for visible and accessible percentages in
-Charts; HTML consumers must pass the application locale to the Core renderer.
+Charts and `@praxisui/core/micro-visualization` consumers.
 Keep explicit `ariaLabel` authoritative. Otherwise, when every segment is named,
 generate the category/percentage summary even with `legend: false` or in table
 cells; compact distributions with missing labels use `fallbackText`. Table cells
-consume Core's normalized compact shape: no title or legend, and no HTML metadata
+consume Core's normalized compact shape: no title or legend, and no metadata
 row. Invalid distributions render accessible `fallbackText`, with no partial bars
 or fabricated percentages.
 
@@ -165,18 +166,18 @@ suppression, and adversarial fallback through the actual consumer. Build Core, C
 consumer when the exported presentation contract changes; use focused consumer
 E2E for affected public UI. Review package docs and public examples for parity,
 and record any unexecuted consumer gates separately from source-level proof.
-Apply Core's numerical regression procedure to both renderers: keep width
+Apply Core's numerical regression procedure across all component consumers: keep width
 precision separate from rounded percentage labels; prove 201 equal categories
 do not overflow, and hundreds of decimal fractions with an exact total do not
 produce a false fallback, while genuinely incoherent tiny totals still fail.
 Test Table with omitted/conflicting `surface`, rather than only a document that
 already declares `table-cell`. For FieldShell DOM stability, require evidence that
-`getPresentationHtml` ran through the OnPush view's own `ChangeDetectorRef` before
+the embedded `<praxis-micro-visualization>` view ran through the OnPush view's own `ChangeDetectorRef` before
 accepting an unchanged node as lifecycle proof. These gates require runtime
 evidence; a skill update alone does not close a defect.
 For host effects, include computed gradients/shadows, track height/radius/color,
 zero-segment geometry and shadow suppression, default motion, and a real browser
-reduced-motion override across Charts and the HTML consumers. A helper string or
+reduced-motion override across Charts and Table/FieldShell consumers. A helper string or
 media-query-dependent expectation alone does not prove those browser behaviors.
 
 ## Operational Proof
