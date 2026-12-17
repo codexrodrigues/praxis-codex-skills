@@ -92,7 +92,7 @@ Do not patch around submit gaps in hosts. If backend submission fails, first ins
 
 ### Wave 2 Schema-Driven Form Lifecycle (`@praxisui/dynamic-form@10.0.0-rc.50`)
 
-- **Conditional Read-Only (`x-ui.conditionalReadOnly`)**: `PraxisDynamicForm` evaluates `conditionalReadOnly` predicates reactively (`evaluateFieldConditionalReadOnly`) against dependency control changes without writing bespoke `FormRulesService` scripts in hosts.
+- **Conditional Display, Required & Read-Only (`x-ui.conditionalDisplay`, `x-ui.conditionalRequired`, `x-ui.conditionalReadOnly`)**: `PraxisDynamicForm` evaluates all three canonical JSON Logic predicates reactively (`evaluateFieldConditionalDisplay`, `evaluateFieldConditionalRequired`, `evaluateFieldConditionalReadOnly`) via `PraxisJsonLogicService` against dependency control changes without bespoke `FormRulesService` scripts in hosts, updating validators (`updateControlFromMetadata` with `defaultValue: undefined` so user input is preserved), live field metadata, and column metadata (`getColumnFields`), while `@praxisui/core` preserves server ownership in `SERVER_OWNED_FIELD_SEMANTIC_KEYS` and `form-config-reconciler.ts`.
 - **Draft-Cleared Create Seeds (`x-ui.draftCleared`)**: `getNormalizedInitialValue()` automatically invokes `stripDraftClearedValues(normalized, fieldMetadata)` when `mode === 'create'` (clearing sensitive/unique fields flagged by the backend on duplicate-draft seeds), while preserving them intact when `mode === 'edit'`.
 - **Ambient Workspace Context Projection**: pair with `PraxisContextFilterProjectorService` + `PraxisWorkspaceQueryContextService` when create/edit forms inherit default or locked workspace scope dimensions (`x-ui.contextBinding`).
 
