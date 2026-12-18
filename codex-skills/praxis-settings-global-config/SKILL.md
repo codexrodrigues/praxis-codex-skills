@@ -51,17 +51,20 @@ When remote persistence is touched, also inspect:
 
 - `GlobalConfigService.ready()` loads the active storage key before consumers rely on effective config.
 - The storage key is `praxis:global-config` or `praxis:global-config:{tenant}` when a tenant is set or resolved.
-- `setTenant()` changes the active key and invalidates the loaded config/cache state.
-- Effective config is built from configured provider values plus the stored config overlay. Runtime getters such as `getCrud()`, `getDynamicFields()`, `getTable()`, `getPages()`, `getDialog()`, and `get(path)` read that merged effective snapshot.
+- `setTenant()` changes the active key and invalidates the loaded config/cache state. Synchronous getters (`get()`, `getCrud()`, `getForm()`, `getDynamicFields()`, `getTable()`, `getPages()`, `getDialog()`) verify `configCacheKey === key` so tenant transitions never leak cached config from the previous tenant.
+- Effective config composes 3 sparse layers: `providers (GLOBAL_CONFIG seed) < tenant < user` when layered `ApiConfigStorage` (`X-User-ID`) is active, or `seed < active storage` otherwise. Runtime getters read that merged effective snapshot.
+- `GlobalConfig.form` (`GlobalFormConfig`) defines corporate defaults for read-only detail layout materialization (`detailLayout.packing`: `'auto' | 'compact' | 'comfortable' | 'single-column'`, `detailLayout.columns`: `1..4 | null`) and presentation mode (`presentation.enabledInViewMode`, `preset`, `density`, `labelPosition`, `labelWidth`, `labelAlign`, `valueAlign`, `sectionDefaultAppearance`, `sectionDivider`, `fieldIconPolicy`).
 - `GlobalConfig.pages.defaults` (`layoutPreset`, `themePreset`, `shellPreset`, `columns`, `gap`, `paddingInline`, `autoRows`) defines corporate defaults for `<praxis-dynamic-page>` and Page Builder editors when the corresponding `WidgetPageDefinition` properties are omitted.
-- `saveGlobalConfig(partial)` deep-merges the partial over the current effective config, persists the merged config through `ASYNC_CONFIG_STORAGE`, updates the in-memory snapshot, and emits config changes.
-- `clearGlobalConfig()` clears the active storage key, reloads effective config from provider/server defaults, resets the stored snapshot, and emits config changes.
-- `hasStoredConfig()` is meaningful only after the service is ready because it reflects the loaded storage snapshot.
-- `GlobalConfigAdminService` must use public `GlobalConfigService` getters and save/clear APIs; do not reach into cache internals or duplicate merge logic.
-- `GlobalConfigEditorComponent.getSettingsValue()` returns only changed fields by comparing `currentValues` with `initialValues`.
+- `saveGlobalConfig(partial, { scope })` merges `partial` **only** against the stored sparse baseline of the target scope (`getEditableConfig(scope)` / `tenant` vs. `user`), persists only the sparse delta through `ASYNC_CONFIG_STORAGE`, recomposes the effective snapshot (`seed < tenant < user`), and emits `configChanges$`. It must never leak `user` preferences into `tenant` or flatten the full `tenant`/`seed` tree into `user`.
+- `canWriteGlobalConfig(scope?)` / `evaluateWriteAccess(scope?)` enforce scope write guards before persisting.
+- `reload(opts?)` invokes surgical `AsyncConfigStorage.invalidateKey?(key)` to clear only the global config key's positive/scoped/404-negative/in-flight cache without perturbing table or page keys.
+- `clearGlobalConfig(opts?)` clears the target scope's active storage key, reloads effective config from remaining layers (`seed` + `tenant` when clearing `user`, or `seed` when clearing `tenant`), and emits `configChanges$`.
+- `hasStoredConfig(scope?)` is meaningful only after the service is ready because it reflects the loaded storage snapshot for the inspected scope.
+- `GlobalConfigAdminService` must use public `GlobalConfigService` getters (`getEditableConfig`, `getActiveWriteScope`, `canWriteGlobalConfig`, `saveGlobalConfig`, `clearGlobalConfig`, `reload`); do not reach into cache internals or duplicate merge logic.
+- `GlobalConfigEditorComponent.getSettingsValue()` returns only changed fields by comparing `currentValues` with `initialValues` (derived from `getEditableConfig(activeWriteScope)`).
 - Changed form fields are nested by `dataAttributes.globalPath`; generated safe names are an implementation detail and must not become persisted contract.
-- `onSave()` validates compact table appearance and dynamic page CSS length values (`pages.defaults.gap`, `pages.defaults.paddingInline`) before save, toggles busy state, delegates to `GlobalConfigAdminService.save(partial)`, updates the baseline after success, and returns `undefined` on blocked/failed saves.
-- `clearStoredConfig()` delegates to `GlobalConfigAdminService.clearStoredConfig()`, reloads effective config, resets forms from the fresh snapshot, and refreshes the stored/source indicator.
+- `onSave()` validates compact table appearance and dynamic page CSS length values (`pages.defaults.gap`, `pages.defaults.paddingInline`) before save, toggles busy state, delegates to `GlobalConfigAdminService.save(partial, { scope })`, handles `409`/`412` conflict recovery with reload, updates the baseline after success, and returns `undefined` on blocked/failed saves.
+- `clearStoredConfig()` requires explicit two-step confirmation in the editor UI before delegating to `GlobalConfigAdminService.clearStoredConfig({ scope })`, reloading effective config, resetting forms from the fresh baseline, and refreshing the stored/source indicator.
 
 ## Rules
 
@@ -71,7 +74,8 @@ When remote persistence is touched, also inspect:
 - Every editable dynamic form field must declare `dataAttributes.globalPath`. Add a new editable path only when a runtime consumer reads that path from `GlobalConfigService` or the same change adds that canonical runtime consumption.
 - Keep `buildGlobalConfigFormConfig` field names as safe names derived from global paths; do not persist or document safe names as public config paths.
 - Compact table appearance fields and dynamic page CSS length fields (`pages.defaults.gap`, `pages.defaults.paddingInline`) must normalize whitespace and reject invalid CSS length values before persistence.
-- `GlobalConfigEditorComponent.buildSectionConfig` must strip inner section `title` values and propagate `this.formConfig.actions` so each accordion section renders frameless without duplicating the accordion header or recreating hidden form action chrome.
+- `GlobalConfigEditorComponent.buildSectionConfig` must strip inner section `title` values, propagate `this.formConfig.actions`, and render every sub-form with `configPersistenceStrategy="volatile"` (without `inheritGlobalConfig`) so each accordion section renders frameless without duplicating headers or mutating itself when `GlobalConfig.form` changes live.
+- Display the active write scope badge (`tenant` vs. `user`) and source provenance in the editor header, enforce read-only state when `canWrite()` is false, and keep dependent fields conditionally disabled (`form.detailLayout.columns` when `packing === 'single-column'`; `form.presentation.labelWidth` when `labelPosition !== 'left'`).
 - AI provider/model settings must use the AI provider catalog and backend test/model APIs where available; do not persist only opaque display strings.
 - AI model requests should include `apiKey` only when the user typed a new key. Stored keys are server-side state and must not be exposed back into the editor as raw values.
 - Preserve `apiKeyLast4`, `hasStoredApiKey`, and safe status labels as UI state only. They are not the persisted secret.

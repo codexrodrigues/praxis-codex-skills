@@ -64,6 +64,13 @@ Separate the target mode before designing a fix:
 
 Do not create DTO/backend fields for local-only or transient UX state already supported by Angular runtime. Use `source: "local"`, `transient: true`, or `submitPolicy` where the field is intentionally local.
 
+### Global Form Presentation & Detail Layout Precedence
+
+- Effective precedence in `PraxisDynamicForm` (highest to lowest): explicit instance `@Input()` (`[presentationModeGlobal]`, `[presentationPreset]`, `[presentation]`, `[sectionDefaultAppearance]`, `[sectionDivider]`, `[fieldIconPolicy]`, `action.form.*`, or `config.presentation`) > persisted per-form `form-pres:{formId}:{mode}` > `GlobalConfig.form` (`user > tenant > provideGlobalConfig`) > schema-generated `metadata.presentationDensity` > library defaults.
+- `@Input() inheritGlobalConfig: boolean | null = null` overrides implicit global inheritance: when `null`, `local-first` and `input-first` forms react live to `GlobalConfigService.configChanges$` while `configPersistenceStrategy="volatile"` forms (such as internal editor sub-forms) stay isolated. Ephemeral business read surfaces like `PraxisDossierPageComponent` combine `mode="dossier"`, `configPersistenceStrategy="volatile"`, and `[inheritGlobalConfig]="true"` to inherit `GlobalConfig.form` without reading or writing per-form storage.
+- Detail layout packing invariants: `detailLayout.packing === 'single-column'` beats `detailLayout.columns`; when `presentation.enabledInViewMode === false` (blocked Material inputs) and `columns` is unset, `'compact'` automatically floors to `'comfortable'` (2 columns); `presentation.preset: 'auto'` preserves mode defaults (such as `'corporate-dossier'` in `mode="dossier"`).
+- In `PraxisDynamicFormConfigEditor`, `contextSnapshot.presentation` preserves `preset`, `sectionDefaultAppearance`, and `sectionDivider` (omitting `'auto'`). Saving unrelated layout edits while inheriting `GlobalConfig.form` never persists `form-pres:*` or freezes `this.presentation`. The Presentation tab surfaces `(global)` provenance for inherited fields and provides a granular presentation-only restore action (`clearPresentationOverride()`) that clears only `form-pres:*` while keeping `form-config:*` sections and rules intact.
+
 ## Create Draft Boundary
 
 For duplicate preparation, pair with `praxis-form-schema-runtime-modes` and
@@ -162,12 +169,15 @@ npx ng test praxis-dynamic-form --watch=false --progress=false \
   --include=projects/praxis-dynamic-form/src/lib/utils/normalize-date-arrays.spec.ts
 ```
 
-For runtime hydration, context, or config persistence:
+For runtime hydration, context, presentation inheritance, or config persistence:
 
 ```bash
 npx ng test praxis-dynamic-form --watch=false --progress=false \
   --include=projects/praxis-dynamic-form/src/lib/praxis-dynamic-form.external-config-hydration.spec.ts \
   --include=projects/praxis-dynamic-form/src/lib/praxis-dynamic-form.first-config-hydration.spec.ts \
+  --include=projects/praxis-dynamic-form/src/lib/praxis-dynamic-form.compact-presentation-dom.spec.ts \
+  --include=projects/praxis-dynamic-form/src/lib/praxis-dynamic-form-authoring-protocol.spec.ts \
+  --include=projects/praxis-dynamic-form/src/lib/config-editor/praxis-dynamic-form-config-editor.spec.ts \
   --include=projects/praxis-dynamic-form/src/lib/services/form-context.service.spec.ts \
   --include=projects/praxis-dynamic-form/src/lib/services/form-config.service.spec.ts
 ```
