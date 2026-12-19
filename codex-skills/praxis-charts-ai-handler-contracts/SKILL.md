@@ -120,8 +120,8 @@ For `crossFilter.configure`, `drilldown.configure`, and `selection.configure`:
 
 `legend.configure` and `tooltip.configure` remain visual-only path-local effects unless their implementation changes data behavior.
 
-New presentation operations for KPI, gauge, treemap, grouped scatter,
-funnel/pyramid, histogram, or comparison require a deterministic handler whose
+New presentation operations for KPI, gauge, treemap, sunburst, sankey, chord, grouped scatter,
+funnel/pyramid, histogram, comparison, `hierarchy`/`flow` stats bindings, or `verifiedRecipes`-grounded charts require a deterministic handler whose
 schema names the exact canonical bindings and whose backend registry compiler
 supports it. Do not reuse a generic chart patch handler to bypass presentation
 eligibility or catalog resolution.

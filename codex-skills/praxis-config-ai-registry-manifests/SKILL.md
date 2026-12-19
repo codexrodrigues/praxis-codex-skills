@@ -133,8 +133,8 @@ Apply these rules:
   must fail with `tool-phase-required`; an unregistered tool must fail with `tool-not-found`.
 - Treat manifest-declared resolvers, validators, and effect handlers as executable only when the
   backend registry implements them. `AgenticAuthoringTargetResolverRegistry`,
-  `AgenticAuthoringValidatorRegistry`, and `AgenticAuthoringEffectCompilerRegistry` are the execution
-  boundary, not the generated manifest text by itself.
+  `AgenticAuthoringValidatorRegistry` (including `HIERARCHY`/`FLOW` chart contract lockstep and `chart-reading-guide-valid`), and `AgenticAuthoringEffectCompilerRegistry` are the execution
+  boundary, not the generated manifest text by itself. Keep the packaged `praxis-ui-authoring-catalog` Data JAR and `ComponentCatalogIndex` synchronized with current Angular ingestion manifests for `praxis-organogram`, `praxis-timeline-lanes`, and `praxis-chart` (`hierarchy`/`flow`/`readingGuide`) before claiming authoring support.
 - Fail closed when a referenced validator, target resolver, or domain effect handler has no backend
   implementation. A warning is not sufficient evidence for executable compile/apply.
 - Keep `compiledOperations` as normalized audit output, `patchOperations` as applicable materialization,
@@ -191,9 +191,9 @@ Run the smallest local gate that proves the changed boundary:
   `npm run validate:authoring-catalog`; use `npm run generate:registry:ingestion` when aggregate
   publication must be regenerated.
 
-Changes to any source in the eleven-source Java compiler closure also affect the receipt in
+Changes to any source in the thirteen-source Java compiler closure also affect the receipt in
 `docs/ai/agentic-authoring/proofs/ui-composition-compiler-parity-corpus.v1.json`, including
-`CanonicalJsonHashService` and `AiRegistryTemplateService` (whose repository boundary is mocked).
+`CanonicalJsonHashService`, `AiRegistryTemplateService` (whose repository boundary is mocked), and `UiLayoutPageSecurityChecks`.
 Run `UiCompositionGoldenCorpusRunnerTest` alongside the affected service tests; a service-only
 green result does not establish source/class closure integrity.
 When source/class hashes change, regenerate only `compilerReceipts.java` from the runner report's

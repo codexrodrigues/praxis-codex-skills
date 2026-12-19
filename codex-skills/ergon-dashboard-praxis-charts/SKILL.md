@@ -50,9 +50,9 @@ Only `lacuna-real-de-contrato` justifies a new public contract. In that case, re
 ## Workflow
 
 1. Read the current dashboard artifacts before editing:
-   - `D:\Developer\Techne\ErgonX\migracao\docs\migracao\dashboard-implementation-plan.md`
-   - `D:\Developer\Techne\ErgonX\migracao\docs\migracao\dashboard-praxis-angular-charts-investigation.md`
-   - `D:\Developer\Techne\ErgonX\migracao\docs\migracao\dashboard-gate.md`
+   - `docs/migracao/dashboard-implementation-plan.md`
+   - `docs/migracao/dashboard-praxis-angular-charts-investigation.md`
+   - `docs/migracao/dashboard-gate.md`
 2. If changing chart contracts or catalog shape, read `references/dashboard-chart-contracts.md`.
 3. Prefer evolving `GET /api/dashboard/catalog` to publish official `chartDocument` entries before adding frontend hardcode.
 4. Materialize official charts with `<praxis-chart [chartDocument]="...">`; use `[config]` only when the backend or host already materialized `PraxisChartConfig`.
@@ -93,10 +93,18 @@ Render charts through the Praxis component:
 For Ergon Cockpit charts, prefer:
 
 - `source.kind = "praxis.stats"`
-- `source.resource = "api/dashboard/<recurso-agregado>"`
-- `source.operation = "group-by" | "timeseries" | "distribution"`
+- `source.resource = "api/dashboard/<recurso-agregado>"` (or canonical analytical read-model resource path such as `/ergon/radar-organograma-chefias-ocupacao`, `/ergon/fluxos-vagas-organograma`, `/ergon/escala-temporal-setor`)
+- `source.operation = "group-by" | "timeseries" | "distribution" | "comparison" | "hierarchy" | "flow"`
 - `sizing.mode = "fill-container"` inside dashboard widgets
 - `theme.surface.mode = "embedded"` when the dashboard shell owns the card surface
+
+## Declarative Cockpit Migration Pattern
+
+For complex multi-visualizer Ergon cockpits (reference implementation: `organograma-chefias`), replace imperative host glue with a single-source declarative page template + governed backend read models:
+
+- **Single-Source Template & Host Mounting:** Author the complete multi-widget cockpit once in `organograma-chefias.v1.json` (using only declared widget inputs from `component-docs.json` and capping remote `praxis-organogram` `pageSize` at `<= 200`), seed it as a `TENANT` governed page via `ErgonDeclarativeCockpitPageSeeder` + `CorporatePageCatalogContributor`, and mount it through `ErgonDeclarativeCockpitHostComponent` + `<praxis-published-page-host>` with explicit `catalogResolutionState` (`'resolving' | 'published' | 'native-fallback'`) preventing premature native mounts, `(loadFailed)` / `(validationFailed)` native fallback, and preservation of server-remapped widget keys on `createNativePage`.
+- **Zero Client-Side Joins & Hardened Read Models (`V90`):** Compute multi-table analytical enrichments server-side in PostgreSQL `@Immutable` views using `LEFT JOIN LATERAL` (`V90__organograma_cockpit_declarativo_read_models.sql`: `radar_organograma_chefias_ocupacao` avoiding Cartesian double-counting, and `vw_escala_temporal_setor` enforcing CFM medical secrecy), backed by `/stats/hierarchy`, `/stats/flow`, and `/stats/comparison` with zero client-side joins.
+- **OPA Privacy & Read-Only Consolidation Alignment:** Enforce `MASK` + `FIELD_USE` `DENY` (`FILTER`/`SORT`/`GROUP`) on sensitive person/medical fields via `OrganogramaOpaResourcePolicyContributor` (excluding PII fields from `FilterDTO` / `buscaAmpla.relations`), and keep `statsHierarchy` and `statsFlow` explicitly allowed in read-only consolidation / `GROUP` scopes (`OrganogramaAvailability`, `ErgonBrowserAdmissionFilter`, `PraxisMetadataRequestMatchers.readOnlyPostPatterns()`).
 
 Use `x-ui.analytics.projections` from `/schemas/filtered` for discovery and validation. Use `GET /api/dashboard/catalog` as the product-level source of official first-fold and drill-down charts.
 

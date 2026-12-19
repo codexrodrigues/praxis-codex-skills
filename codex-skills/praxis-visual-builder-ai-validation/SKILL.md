@@ -57,6 +57,7 @@ Also inspect core AI manifest/registry contracts if operation schema, validator 
 - `variable.add` governs contextual/template flows; visual field-condition references to context variables remain unsupported until the canonical JSON Logic shape is defined.
 - Host-provided widget/page context must enter through declared context packs, field schemas, target schemas, or variables. Do not let Page Builder or another host inject arbitrary prompt context that becomes persisted rule state.
 - `dsl.roundTrip.validate` must prove export/import stability and reject semantic drift or unstable identity.
+- Under Clean Core S4, route interactive AI authoring turns through `visual-builder-agentic-authoring-turn-flow` and `AssistantSessionOrchestrator` (preserving `policyGuard`, SSE `errorCode`, and `zeroRetention` isolation), and keep manifest/component inputs strictly grounded in `tools/ai-registry/component-docs.json`.
 
 ## Inventory Before New Contract
 

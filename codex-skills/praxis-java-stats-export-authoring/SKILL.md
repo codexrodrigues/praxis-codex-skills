@@ -25,22 +25,31 @@ operation belongs in the canonical starter/service owner, not in a table compone
 ## Author The Resource Operation
 
 1. Register analytics through `StatsFieldRegistry` and the resource's
-   `StatsSupportMode`. Remember that `AbstractBaseQueryResourceService` defaults
+   `StatsSupportConfig` / `StatsSupportMode`. Remember that `AbstractBaseQueryResourceService` defaults
    `getStatsFieldRegistry()` to `StatsFieldRegistry.empty()` and defaults
-   `getGroupByStatsSupportMode()`, `getTimeSeriesStatsSupportMode()`,
-   `getDistributionStatsSupportMode()`, and `getComparisonStatsSupportMode()` to
+   `groupBy`, `timeSeries`, `distribution`, `comparison`, `hierarchy`, and `flow`
+   (`getGroupByStatsSupportMode()`, `getTimeSeriesStatsSupportMode()`,
+   `getDistributionStatsSupportMode()`, `getComparisonStatsSupportMode()`,
+   `getHierarchyStatsSupportMode()`, `getFlowStatsSupportMode()`, or `StatsSupportConfig.builder()`) to
    `StatsSupportMode.DISABLED` — override **both** `getStatsFieldRegistry()` and
-   each enabled `get*StatsSupportMode()` returning `StatsSupportMode.AUTO` (plus
-   `getDatasetVersion()`). Publish only fields whose domain meaning, aggregation,
-   visibility, filters, and precision are verified. Do not let a chart choose
-   database columns by string or derive metrics in Angular.
+   each enabled mode returning `StatsSupportMode.AUTO` (plus
+   `getDatasetVersion()`). For `/stats/hierarchy` (`HierarchyStatsRequest`: `mode` `ADJACENCY|DIMENSIONS`, `dimensions`, `idField`, `parentField`, `rootKey`, `maxDepth`, `maxNodes`) and `/stats/flow` (`FlowStatsRequest`: `mode` `PAIR|STAGES`, `sourceField`, `targetField`, `stages`, `limit`, `excludeSelfLoops`, `allowCycles`), verify `PraxisMetadataRequestMatchers.readOnlyPostPatterns()` includes `/stats/hierarchy`, `/stats/flow`, and `/stats/recipes/*`. Every `propertyPath` registered in `StatsFieldRegistry`
+   (`stringGroupField`, `dateField`, `numericField`) must resolve to a real field on
+   the JPA `@Entity` (never a transient `ResponseDTO`-only getter, Check 13) with
+   unique bucket/metric keys, and fields governed as `RESTRICTED`,
+   `SENSITIVE_PERSONAL`, `CREDENTIAL`, or `analytics = DENY` (as well as PII fields) must **never** enter
+   `StatsFieldRegistry` (`restricted-field-in-analytics-or-option-source` checked
+   by passing real `service.getStatsFieldRegistry()` — never `null` — to
+   `SemanticMetadataReviewer.review(...)`). Publish only fields whose domain meaning,
+   aggregation, visibility, filters, and precision are verified. Do not let a chart
+   choose database columns by string or derive metrics in Angular.
 2. Keep stats requests tied to the resource query contract. Apply the same
    authorized filters, scope, and field governance as the collection; publish
    stats capability only when the service can execute it.
 3. Use `CollectionExportRequest` and `CollectionExportResult` for collection
    export. Define format, scope, selected IDs, filters, sort, page/current/all
    behavior, field allowlist, server-effective limit, async/deferred behavior,
-   and result metadata. Do not add a second download request shape.
+   and result metadata, reusing `CollectionExportFieldPresentation` (and `allExportableFields()` / `defaultExportFields()` vs. custom `exportFields()`) without adding a second download request shape. When overriding `exportFields()` or `defaultExportFields()`, ensure every declared key exists on the resource `ResponseDTO` and zero `@DomainGovernance(exportable = false)` fields are exposed.
 4. Publish export details through collection capabilities only when supported:
    formats, scopes, per-format max rows, and async state. Keep `_links`,
    `/capabilities`, request behavior, and `X-Export-*` headers consistent.
@@ -76,7 +85,9 @@ filtered behavior where published, field allowlist, effective row limit, format,
 headers, and formula protection. Prove capability/`_links` alignment and direct
 table/analytics runtime materialization without consumer-local rules.
 
-Use focused stats, export, capability, schema, and HTTP tests. Add quickstart
+Use focused stats, export, capability, schema, and HTTP tests (including automated
+`SemanticMetadataReviewer.review(dtoClass, optionSources, service.getStatsFieldRegistry())`
+and `exportFields()` / `@DomainGovernance(exportable = false)` parity assertions). Add quickstart
 proof for public resource operations and Angular table/analytics/export consumer
 tests when their published contract changes. Review docs and corpus only when
 they expose the changed operation.

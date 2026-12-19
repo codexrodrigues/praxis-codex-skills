@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -68,12 +69,14 @@ def sync_args(
     force: bool = False,
     delete_extraneous: bool = False,
     dry_run: bool = False,
+    skill: list[str] | None = None,
 ):
     return argparse.Namespace(
         repo_root=str(repo_root),
         family="praxis",
         manifest=None,
         skills_root=str(skills_root),
+        skill=list(skill) if skill else [],
         dry_run=dry_run,
         force=force,
         delete_extraneous_within_manifest=delete_extraneous,
@@ -774,6 +777,102 @@ class PythonSkillScriptTests(unittest.TestCase):
                 self.assertEqual(0, AUDIT_MODULE.audit(audit_args(root, skills_root)))
             report = json.loads(report_output.getvalue())
             self.assertEqual(0, report["summary"]["drift"])
+
+    def test_sync_selective_skill_flag_copies_only_requested_skills_and_preserves_others(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skills_root = root / "installed-skills"
+            skills_root.mkdir()
+            skill_a = write_skill(root, "praxis-alpha")
+            skill_b = write_skill(root, "praxis-beta")
+            skill_c = write_skill(root, "praxis-gamma")
+            write_manifest(
+                root,
+                "praxis",
+                [
+                    manifest_entry(root, skill_a),
+                    manifest_entry(root, skill_b),
+                    manifest_entry(root, skill_c),
+                ],
+            )
+            write_manifest(root, "ergon-migration", [])
+
+            # Pre-populate destination with a modified non-selected manifest skill and an unrelated skill.
+            preexisting_beta = skills_root / "praxis-beta"
+            preexisting_beta.mkdir()
+            (preexisting_beta / "SKILL.md").write_text("custom beta untouched\n", encoding="utf-8")
+            unrelated = skills_root / "custom-local-skill"
+            unrelated.mkdir()
+            (unrelated / "SKILL.md").write_text("keep unrelated\n", encoding="utf-8")
+
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS_ROOT / "sync-praxis-skills.py"),
+                    "--family",
+                    "praxis",
+                    "--repo-root",
+                    str(root),
+                    "--skills-root",
+                    str(skills_root),
+                    "--skill",
+                    "praxis-alpha",
+                    "--skill",
+                    "praxis-gamma",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+
+            self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+            self.assertTrue((skills_root / "praxis-alpha" / "SKILL.md").is_file())
+            self.assertTrue((skills_root / "praxis-gamma" / "SKILL.md").is_file())
+            self.assertEqual(
+                (skill_a / "SKILL.md").read_text(encoding="utf-8"),
+                (skills_root / "praxis-alpha" / "SKILL.md").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (skill_c / "SKILL.md").read_text(encoding="utf-8"),
+                (skills_root / "praxis-gamma" / "SKILL.md").read_text(encoding="utf-8"),
+            )
+            # Non-selected skills in destination must remain 100% untouched.
+            self.assertEqual("custom beta untouched\n", (preexisting_beta / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertEqual("keep unrelated\n", (unrelated / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertFalse((preexisting_beta / ".codex-skill-install.json").exists())
+
+    def test_sync_selective_skill_flag_fails_closed_on_unknown_skill_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skills_root = root / "installed-skills"
+            skill_a = write_skill(root, "praxis-alpha")
+            write_manifest(root, "praxis", [manifest_entry(root, skill_a)])
+            write_manifest(root, "ergon-migration", [])
+
+            with self.assertRaisesRegex(RuntimeError, r"Unknown skill\(s\).*praxis-does-not-exist"):
+                run_sync(sync_args(root, skills_root, skill=["praxis-alpha", "praxis-does-not-exist"]))
+
+            self.assertFalse((skills_root / "praxis-alpha").exists())
+
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS_ROOT / "sync-praxis-skills.py"),
+                    "--family",
+                    "praxis",
+                    "--repo-root",
+                    str(root),
+                    "--skills-root",
+                    str(skills_root),
+                    "--skill",
+                    "praxis-unknown",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(0, completed.returncode)
+            self.assertIn("praxis-unknown", completed.stdout + completed.stderr)
 
 
 if __name__ == "__main__":

@@ -60,13 +60,9 @@ before proposing a parallel host-specific metadata model.
 6. Keep masking/redaction semantics consistent with raw access. A mask is not
    authorization; do not return raw data in hidden payloads, exports, filters,
    option source search, analytics, or error text after a UI mask is declared.
-7. Enforce `DENY SORT` and `NULLIFY` coherence (`PLAT-EVO-34`): policy-denied
-   sort fields must fail with `403 AUTHZ_FIELD_USE_DENIED` **before**
-   `400 INVALID_SORT_FIELD` (`INV-3`), project `x-ui.sortable = false` plus
-   `forbiddenFieldUses` (`SORT`) under `Cache-Control: private` in
-   `/schemas/filtered`, and never allow `NULLIFY`-masked cells to leak
-   `@MicroVisualization(emptyText = ...)` or `fallbackText` (masked cells must
-   render `'—'`).
+7. Enforce `DENY SORT`, `NULLIFY`, and analytical/timeline view coherence (`PLAT-EVO-34`, `R10`):
+   - Policy-denied sort fields must fail with `403 AUTHZ_FIELD_USE_DENIED` **before** `400 INVALID_SORT_FIELD` (`INV-3`), while `AuthzFilteredSchemaAuthorizationEnricher` projects `ResponseDTO` and `FilterDTO` `x-ui.fieldAccess` (including `x-ui.sortable = false` and `forbiddenFieldUses`) under `Cache-Control: private` in `/schemas/filtered`, and `NULLIFY`-masked cells render `'—'` without leaking `@MicroVisualization(emptyText = ...)` or `fallbackText`.
+   - On analytical and temporal-lane views carrying sensitive personal or medical-secrecy fields, combine detached `MASK` redaction with `FIELD_USE` denials on `FILTER`, `SORT`, and `GROUP`, and enforce `R10` through `AuthzGovernedStatsQueryExecutor` (`/stats/hierarchy` and `/stats/flow`, pre-SQL `FIELD_USE` + SDC `k-anonymity`) plus fail-closed `AuthzVerifiedAnalyticalRecipeAuthorizationFilter` on `@VerifiedAnalyticalRecipe` discovery.
 
 Read [field-governance-matrix.md](references/field-governance-matrix.md) when
 deciding exposure across operations and consumers.

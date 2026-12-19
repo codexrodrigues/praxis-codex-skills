@@ -15,6 +15,7 @@ Use this skill for the canonical Angular assistant context and session surfaces.
 | `assistant-context.models.ts` | validates, redacts, bounds, and normalizes `PraxisAssistantContextSnapshot` |
 | `AiContextBuilderService` | builds focused/minified rule-prompt context for the existing rule assistant flow; it is not the canonical session envelope |
 | `PraxisAssistantSessionRegistryService` | in-memory canonical session registry, identity consistency, visibility, presence, ordering, and session lookup |
+| `AssistantSessionOrchestrator` + `PraxisRuntimeComponentObservationRegistryService` | Clean Core S4 unified session lifecycle/context bridge and runtime component observation collection (`untrusted_frontend_observation`) across component assistants |
 | assistant shell, dock, and session host | accessible presentation and interaction over normalized state; no backend policy or primary intent routing |
 | `praxis-config-starter` | provider execution, semantic intent, authorization, persisted AI configuration, tool evidence, and apply policy |
 

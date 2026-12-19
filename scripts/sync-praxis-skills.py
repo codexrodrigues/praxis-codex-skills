@@ -63,6 +63,23 @@ def sync(args: argparse.Namespace) -> int:
     manifest_path, manifest = load_manifest(repo_root, args.family, requested_manifest)
     destination_root = Path(args.skills_root).resolve() if args.skills_root else skills_root()
 
+    raw_requested = list(getattr(args, "skill", None) or [])
+    requested_set: set[str] = set()
+    if raw_requested:
+        requested_skills = [name.strip() for name in raw_requested]
+        if any(not name for name in requested_skills):
+            raise RuntimeError("Empty --skill name is not allowed.")
+        requested_set = set(requested_skills)
+        available_names = {skill["name"] for skill in manifest["skills"]}
+        unknown_skills = sorted(requested_set - available_names)
+        if unknown_skills:
+            raise RuntimeError(
+                f"Unknown skill(s) for family {manifest['family']!r} in {manifest_path}: {', '.join(unknown_skills)}"
+            )
+        selected_skills = [skill for skill in manifest["skills"] if skill["name"] in requested_set]
+    else:
+        selected_skills = list(manifest["skills"])
+
     if args.dry_run:
         print(f"DRY-RUN create directory: {destination_root}")
     else:
@@ -70,7 +87,7 @@ def sync(args: argparse.Namespace) -> int:
 
     conflicts: list[str] = []
 
-    for skill in manifest["skills"]:
+    for skill in selected_skills:
         source = repo_root / skill["sourcePath"]
         destination = destination_root / skill["name"]
 
@@ -126,6 +143,8 @@ def sync(args: argparse.Namespace) -> int:
 
     print("Codex skills sync dry-run complete." if args.dry_run else "Codex skills synced.")
     print(f"Family: {manifest['family']}")
+    if requested_set:
+        print(f"Selected skills: {', '.join(skill['name'] for skill in selected_skills)}")
     print(f"Manifest: {manifest_path}")
     print(f"Destination: {destination_root}")
     return 0
@@ -137,6 +156,12 @@ def main() -> int:
     parser.add_argument("--manifest")
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--skills-root")
+    parser.add_argument(
+        "--skill",
+        action="append",
+        default=[],
+        help="Repeatable skill name to sync selectively from the loaded family manifest; omits all other skills.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument(

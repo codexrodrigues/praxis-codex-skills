@@ -22,6 +22,7 @@ shell/composer action
 | Owner | Responsibility |
 | --- | --- |
 | `PraxisAssistantTurnOrchestratorService` | creates/forks local turn state; assembles request; guards against stale flow results; resets abandoned review/clarification state |
+| `AssistantSessionOrchestrator` | Clean Core S4 unified session/turn orchestration entrypoint across component assistants (table, form, list, tabs, expansion, stepper, charts, visual-builder, page-builder), converging on `governed-agentic-authoring-turn-flow` and `governed-turn-stream-response.utils` |
 | `PraxisAssistantTurnFlow` | mode-specific submit, apply, cancel, and retry behavior; no duplicate semantic routing |
 | `AgenticAuthoringTurnClientService` | starts the canonical stream, collects optional observations, converts lifecycle/events to `PraxisAssistantTurnResult`, and enforces client timeouts |
 | `AiBackendApiService` | authenticated headers, normalized IDs, start/probe/connect/cancel endpoints, EventSource/fetch selection, runtime envelope validation, and stream cleanup |
@@ -72,7 +73,7 @@ Treat `core/contracts/ai-contract.generated.ts` as the generated boundary for `A
 
 The canonical authoring-turn API is start, stream, probe, and cancel beneath `/api/praxis/config/ai/authoring/turn/stream/**`. Generated contracts define the envelope identity: stream, thread, turn, finite sequence, schema version, timestamp, allowed type, and JSON-object payload.
 
-- Validate received payloads at runtime before materializing them. Invalid JSON, wrong schema version/type, malformed envelope, and transport failures are transport/schema failures, not semantic assistant answers.
+- Validate received payloads at runtime before materializing them. Invalid JSON, wrong schema version/type, malformed envelope, and transport failures are transport/schema failures, not semantic assistant answers; preserve structured SSE `errorCode`, `policyGuard`, and `zeroRetention` turn-isolation semantics end-to-end across `AgenticAuthoringTurnClientService` and `AssistantSessionOrchestrator`.
 - Only `result`, `error`, and `cancelled` are terminal. `status`, `progress`, `thought.step`, `heartbeat`, and `intent.resolved` are progress/evidence; they can update phase, status, live activity timeline (`liveActivity`), or diagnostics, but cannot authorize apply or complete the turn.
 - For operational agent streams (`progress` + `thought.step`), reduce steps via `createInitialOperationalTurnActivity`, `reduceOperationalTurnActivity`, and `finalizeOperationalTurnActivity`: preserve `detailLabel`/`targetLabel`/`pageRange` specificity, replace placeholder `stage-agent.init` in-place rather than stacking duplicate initial rows, localize fallback `toolName` titles via `resolveToolTitle`, and guarantee `finalizeOperationalTurnActivity` runs on terminal `result`/`error`/`cancelled`, transport errors, and local `cancelActiveTurn` so no step remains `running`.
 - `heartbeat` is out-of-band liveness evidence. It may have no `eventId` and may carry `seq=-1`; do not treat it as a persisted cursor, execution step, semantic phase, or proof that a tool ran. It may reset idle timers and update transient diagnostics/status only.

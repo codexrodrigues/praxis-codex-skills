@@ -390,33 +390,21 @@ Minimum proof for table-related DTO changes:
 
 ## Icons
 
-Use the icon vocabulary adopted by the target Angular host. In the official Praxis Angular runtime,
-`PraxisIconDirective` and `ICON-PREFIXES.md` define prefixed Material icon values:
+Use bare lowercase `snake_case` Material Icons ligatures matching the Praxis metadata schema and
+Angular Material `<mat-icon>` contract (such as `work`, `badge`, `event`, `business`):
 
-- `mi:` Material Icons baseline/fill, such as `mi:work`, `mi:badge`, `mi:event`;
-- `mso:` Material Symbols Outlined, such as `mso:home`;
-- `msr:` Material Symbols Rounded, such as `msr:check`;
-- `mss:` Material Symbols Sharp, such as `mss:warning`.
+- Prefer standard lowercase `snake_case` names: `badge`, `fingerprint`, `event`, `work`,
+  `apartment`, `email`, `phone`, `payments`, `toggle_on`, `toggle_off`, `warning`,
+  `location_on`, `priority_high`, `business`, `tag`, `notes`, `link`, and `account_circle`.
+- **Forbidden:** Do **not** add font-set prefixes such as `"mi:"`, `"mso:"`, `"msr:"`, or `"mss:"`
+  (e.g., never write `"mi:work"` or `"mi:badge"`), and never use `PascalCase` (e.g., never
+  `"Assured_Workload"`), invented tokens, emojis, or CSS class names in `@UISchema(icon = ...)`,
+  `@UiOption(icon = ...)`, or `@QuickFilter(icon = ...)`. Prefixed icons or unknown ligatures
+  render raw text strings inside `<mat-icon>` and fail static completeness review.
 
-For new persisted metadata, prefer prefixed values when the target host follows this Praxis pattern.
-Unprefixed values are legacy/compatibility input and should not be introduced in new corporate DTO
-metadata unless the target host explicitly uses an older convention.
-
-When the target Angular host is available, inspect its `mat-icon`, icon font, `praxisIcon`,
-`PraxisIconDirective`, `MatIconRegistry`, or style configuration before adding new icon names. Reuse
-names already used by that host when they fit the domain. When no Angular host is present, use the
-starter contract plus official Praxis Angular documentation/source if available; otherwise document
-the assumption and avoid host-specific icon styling keys.
-
-Common prefixed examples: `mi:badge`, `mi:fingerprint`, `mi:event`, `mi:work`, `mi:apartment`,
-`mi:email`, `mi:phone`, `mi:payments`, `mi:toggle_on`, `mi:toggle_off`, `mi:warning`,
-`mi:location_on`, `mi:priority_high`, `mi:business`, `mi:tag`, `mi:notes`, `mi:link`, and
-`mi:account_circle`.
-
-Choose icons by domain meaning. Do not use emojis, decorative icons, or CSS class names as a
-substitute for the canonical `icon` value. Use `iconPosition`, `iconSize`, `iconColor`,
-`iconClass`, `iconStyle`, or `iconFontSize` only when the target runtime/design system has evidence
-for them. Do not invent `iconColor`/`iconClass` conventions to compensate for a missing icon.
+Choose icons by domain meaning. Use `iconPosition`, `iconSize`, `iconColor`, `iconClass`,
+`iconStyle`, or `iconFontSize` only when the target runtime/design system explicitly supports them,
+and do not invent `iconColor`/`iconClass` conventions to compensate for a missing icon.
 
 For public examples and corporate-facing surfaces, validate icons against the Angular host's
 existing runtime usage or icon registry. If visual correctness is in scope, run a narrow

@@ -66,7 +66,8 @@ Use `<praxis-chart [chartDocument]="...">` for governed chart documents. Use `[c
 Before building custom dashboard cards, KPI wrappers, ladder timelines, or waterfall tables in host code, register `providePraxisChartsWidgets()` (alongside `providePraxisCharts()`) and consume the turnkey `@praxisui/charts` components:
 
 - **`<praxis-analytics-presentation>`**: Auto-hydrates `/schemas/filtered` (`x-ui.analytics`) and `/capabilities` (`stats.supported`) from `[resourcePath]` (with `[filterOperation]` and `[schemaType]`, defaulting to `'post'` / `'response'`), exports `PraxisAnalyticsPresentationInputs` as its Draft 2020-12 authoring contract in the AI catalog, and normalizes cross-filters through `[coerceCrossFilters]="true"` + `cross-filter-coercion.util.ts` (`coerceCrossFilterValue`, `coerceCrossFilterPayload`, `mergeCrossFiltersIntoQueryContext`).
-- **`<praxis-chart>` Epistemic & Reading Guide Inputs**: Admits `readingGuide`, `showInlineReadingGuideTrigger`, `epistemicBadgeVariant`, `showExplainWithAiAction`, `resourcePath`, and `projectionKey` across runtime, Page Builder, and `PageBuilderEffectCompiler` (`ALLOWED_PRAXIS_CHART_INPUTS`).
+- **`<praxis-chart>` Epistemic & Reading Guide Inputs**: Admits `readingGuide` (`PraxisIndicatorReadingGuide`), `epistemicBadgeVariant`, and `showExplainWithAiAction` across runtime and Page Builder; derive resource identity from `chartDocument.source.resource` (never pass undeclared widget inputs such as `resourcePath` or `showInlineReadingGuideTrigger` on `praxis-chart` inside declarative page templates).
+- **`<praxis-kpi-strip>` / `<praxis-kpi-card>` Threshold Bands**: Express numeric KPI threshold intervals with canonical `PraxisKpiThresholdBand` `min`/`max` bounds (`tone`, `label`), aligned with backend `@AnalyticalRecipeKpiThreshold(min, max)`.
 - **`<praxis-analytics-cockpit>`**: Turnkey multi-projection cockpit supporting `[resourcePath]`, `[analytics]`, `[config]`, `[queryContext]`, `[availableFamilies]` (`['chart', 'analytic-table', 'kpi']`), `[surfaceVariant]`, and emitting `queryContextChange`, `crossFilterApplied`, `recordOpen`, and `drillDown`.
 - **`<praxis-progression-ladder>`**: Schema-driven (`[resourcePath]` + `[queryContext]` reading root `x-ui.progression`) or document-driven career/step progression visualizer with 4 variants (`staircase`, `pillars`, `matrix-2d`, `ribbon-compact`), `stepSelect`, `bridgeAction`, and `variantChange`.
 - **`<praxis-calculation-waterfall>`**: Turnkey explainable `@CalculationMemory` waterfall visualizer accepting `[calculationMemory]`, `[title]`, and `[currencyCode]` (`'BRL'`) and emitting `stepSelect` and `trailChange`.
@@ -102,9 +103,10 @@ For dashboard catalog payloads, choose the materialization path deliberately whe
 Do not assume the schema mapper and backend payload adapter have identical round-trip behavior. If a flow must reopen, explain, or reauthor the governed document, preserve `chartDocument` through the canonical path instead of reconstructing it from runtime config. Do not create a parallel widget schema if `x-ui.chart` plus widget shell/canvas metadata is enough.
 
 Current governed presentations include ordinary series plus KPI, gauge,
-treemap, grouped scatter with two measures, funnel/pyramid, terms/histogram
+treemap, sunburst, sankey, chord, grouped scatter with two measures, funnel/pyramid, terms/histogram
 distribution, and comparison projections where the backend contract supports
-them. Each presentation must materialize from canonical capability/schema/stats
+them. For `source.operation: 'hierarchy' | 'flow'`, pass canonical `source.options`
+(`hierarchyMode`, `flowMode`, `idField`, `parentField`, `sourceField`, `targetField`, `stages`, `maxDepth`, `maxNodes`, `allowCycles`, `excludeSelfLoops`), use `dimensions[].role` (`'hierarchy' | 'source' | 'target'`), preserve `readingGuide` (`PraxisIndicatorReadingGuide`), and handle backend `privacySuppressed` SDC flags gracefully without fabricating counts. Each presentation must materialize from canonical capability/schema/stats
 evidence; do not map a chart type to a visually similar ECharts series when its
 dimension, measure, denominator, hierarchy, bucket, or comparison semantics are
 missing.

@@ -14,7 +14,7 @@ Pair with `praxis-ai-composer-attachments-quick-replies` when quick replies, rec
 - `@praxisui/ai` may carry context, display state, ask clarifications, and materialize resolved decisions.
 - `praxis-config-starter` owns the backend semantic intent resolver, LLM fast intent pass,
   pre-intent tool planning, governed resource discovery evidence, Domain Catalog grounding,
-  semantic decision policy, repair classification, and turn-level quick reply payloads.
+  semantic decision policy, repair classification, and turn-level quick reply payloads. Under Clean Core S4, legacy hardcoded composition-plan providers (`AgenticAuthoringGenericUiCompositionPlanProvider`) are retired in favor of LLM-driven grounded composition backed by `verifiedRecipes`, `@SemanticDimension` (`x-ui.semanticDimensionKey`), and backend-reconciled runtime observations.
 - The backend intent resolver currently has a fast LLM pass and a full LLM pass. The fast pass is valid only when it returns a complete route/resource/visualization decision; otherwise the resolver must fall back to the full semantic pass or a safe unresolved/provider-error result, never to a materializing lexical route.
 - Backend/LLM/tool contracts decide the primary authoring intent; Angular may only send
   structured context and render/materialize the returned semantic decision.

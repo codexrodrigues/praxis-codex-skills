@@ -75,6 +75,7 @@ Keep consult and edit distinct:
   when the persisted row is blank or soft-deleted (`tags.deleted=true`) and permits recomposition from
   a blank canvas (`isBlankCanvas`) when `baseEtag` matches the persisted ETag;
   operational agent turns execute inside the unified `GovernedAgentRuntime` with in-process providers (never loopback HTTP clients) and detached `AiPrincipalContext` propagation;
+- **Clean Core S4 Unified Authoring Loop:** `AgenticAuthoringGenericUiCompositionPlanProvider`, `AgenticAuthoringTemporalAnalyticalPlanSupport`, and `AgenticAuthoringWorkbenchAndRelatedResourcePlanSupport` are retired. Multi-widget page authoring and structural transforms flow through the LLM-driven grounded loop (`BlueprintDrivenUiCompositionPlanProvider`, `BlueprintGroundingResolver`, `BlueprintPlanWidgetFactory`, `GovernedAuthoringCoarseToolCatalog`, `PageBlueprintCompiler`, and `PageStructuralTransformCompiler`) grounded in `ComponentCatalogIndex`, `verifiedRecipes`, and `@SemanticDimension` (`x-ui.semanticDimensionKey`), with mid-turn `zeroRetention` JWS clarification continuity and strict compiled-patch/widget-input validation;
 - shared-rule/domain-decision intent hands off to `praxis-config-domain-decisions`; it must not be
   flattened into component configuration.
 

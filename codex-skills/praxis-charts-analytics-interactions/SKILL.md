@@ -63,7 +63,7 @@ Repository search is mandatory. A configured boolean such as `drillDown: true` p
 
 For every remote execution, prove this sequence:
 
-1. Build a valid plan for `group-by`, `timeseries`, or `distribution` from canonical bindings.
+1. Build a valid plan for `group-by`, `timeseries`, `distribution`, `comparison`, `hierarchy`, or `flow` from canonical bindings.
 2. Apply runtime context without mutating the persisted chart document or reusable base config.
 3. Emit the exact effective `queryRequest` for observation and optional host resolution.
 4. Cancel or invalidate the previous request when source, config, resolver, or `queryContext` changes. A late response must never replace newer data or state.
@@ -84,7 +84,7 @@ Runtime `queryContext.sort` and `limit` override query defaults when present. `p
 
 Do not silently flatten `filterExpression` or discard its governance/projection evidence. If Charts exposes a local bridge that omits canonical query-context fields, classify the behavior as partial and either materialize the canonical contract in the proper owner or fail closed for unsupported expression semantics. In particular, never degrade `OR`, nested groups, or governed predicates into an accidental flat `AND` map.
 
-Cross-filter links should normally transform a chart payload into `{ filters: ... }` or another canonical query-context fragment through `composition.links`. Use link `condition`, transform pipeline, `distinct`, `distinctBy`, `debounceMs`, missing-value policy, and diagnostics where appropriate. Avoid component callbacks that manually rewrite sibling inputs.
+Cross-filter links should normally transform a chart payload into `{ filters: ... }` or another canonical query-context fragment through `composition.links`, or synchronize multi-widget cockpits through `AnalyticalFilterHubEngine` (`sunburst`/`treemap`/`sankey`/`chord`/`bar` synchronized with `praxis-filter`, `praxis-organogram`, `praxis-timeline-lanes`, and tabbed `praxis-table` widgets, preserving depth-aware hierarchy keys and multi-stage flow field bindings). Use link `condition`, transform pipeline, `distinct`, `distinctBy`, `debounceMs`, missing-value policy, and diagnostics where appropriate. Avoid component callbacks that manually rewrite sibling inputs.
 
 ## Interaction Semantics
 

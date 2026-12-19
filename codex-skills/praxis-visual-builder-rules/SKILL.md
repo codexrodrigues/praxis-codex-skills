@@ -90,7 +90,7 @@ The visual builder manifest should preserve editable targets for node, edge, var
 
 Every operation must validate graph integrity and JSON Logic round-trip where relevant. Broad config patches are incomplete unless they identify stable node/edge/field targets and failure modes.
 
-`VisualBuilderAiAdapter` may apply governed `RuleBuilderConfig` patches, but it must not bypass the rule graph, registry integrity, or JSON Logic conversion checks for persisted rules.
+`VisualBuilderAiAdapter` may apply governed `RuleBuilderConfig` patches, but it must not bypass the rule graph, registry integrity, or JSON Logic conversion checks for persisted rules. Under Clean Core S4, interactive AI rule authoring flows converge on `AssistantSessionOrchestrator` and `visual-builder-agentic-authoring-turn-flow`, keeping governed rule diagnostics, `policyGuard`, and `zeroRetention` turn isolation aligned with `PRAXIS_VISUAL_BUILDER_AUTHORING_MANIFEST`.
 
 When Visual Builder is embedded in Page Builder, Dynamic Form, Table, or another component editor, keep Visual Builder as the owner of graph/JSON Logic semantics and the host as owner of placement, persistence, and child editor lifecycle. Do not serialize host-specific labels, widget keys, or CSS selectors into rule conditions unless the canonical target schema defines them.
 

@@ -101,6 +101,10 @@ POST /<resource>/stats/group-by
 POST /<resource>/stats/timeseries
 POST /<resource>/stats/distribution
 POST /<resource>/stats/comparison
+POST /<resource>/stats/hierarchy
+POST /<resource>/stats/flow
+GET  /<resource>/stats/recipes
+POST /<resource>/stats/recipes/{id}
 POST /<resource>/options/filter
 GET  /<resource>/options/by-ids
 POST /<resource>/option-sources/{sourceKey}/options/filter
@@ -202,6 +206,12 @@ Support both single-metric and multi-metric requests when the frontend needs com
 ```
 
 Validate aliases and multi-metric response shape; clients may use `points[].values.<alias>` for combo charts.
+
+For structural and relational analytics, opt in to `/stats/hierarchy` and `/stats/flow` (plus `@VerifiedAnalyticalRecipe`) instead of inventing custom graph endpoints:
+
+- **`POST /<resource>/stats/hierarchy` (`HierarchyStatsRequest` / `HierarchyStatsResponse`):** supports `HierarchyStatsMode.ADJACENCY` (`idField`, `parentField`, `rootKey`, `maxDepth`, `maxNodes`) and `HierarchyStatsMode.DIMENSIONS` (`dimensions[]` multi-level rollup with SQL `MAX(label)` label projection) with bottom-up Statistical Disclosure Control (SDC / `k-anonymity`, marking suppressed buckets without leaking small-group counts).
+- **`POST /<resource>/stats/flow` (`FlowStatsRequest` / `FlowStatsResponse`):** supports `FlowStatsMode.PAIR` (`sourceField`, `targetField`) and `FlowStatsMode.STAGES` (`stages[]` multi-stage flow) with `excludeSelfLoops` and `allowCycles` guards plus flow-conservation SDC across stages.
+- **`@VerifiedAnalyticalRecipe` (`GET /<resource>/stats/recipes`, `POST /<resource>/stats/recipes/{id}`):** declares server-verified analytical recipes with locked criteria, bounded adjustable parameters, `preferredChartType` (`sunburst`, `treemap`, `sankey`, `chord`, `donut`, etc.), and `kpiHint` (`@AnalyticalRecipeKpiHint` with `@AnalyticalRecipeKpiThreshold(min, max, tone, label)` aligned to `PraxisKpiThresholdBand`).
 
 ## Analytics Metadata
 
