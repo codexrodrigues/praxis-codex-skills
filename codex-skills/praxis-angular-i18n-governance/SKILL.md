@@ -58,8 +58,9 @@ For new framework text:
 1. Reuse the owning namespace and naming convention; create a new namespace only for a cohesive surface.
 2. Add semantically stable keys, not English sentences as keys and not labels that encode domain data.
 3. Add `pt-BR` and `en-US` coverage together. New Brazilian Portuguese files use `.pt-BR.ts`, preserve UTF-8, accents, and normative grammar.
-4. Register through the owning provider/config, then test locale, fallback locale, interpolation, and consumer override behavior.
-5. Update the visible editor/runtime behavior and any declared default descriptors in the same change.
+4. Enforce **PT-BR Sentence case** across all `pt-BR` catalog keys (titles, headings, buttons, tabs, menus, labels, tooltips, empty states, and confirmations), capitalizing only the first word, proper nouns, brands, and acronyms (`CPF`, `CNPJ`, `ID`, `URL`, `API`, `JSON`, `CSV`, etc.). Never author hardcoded ALL-CAPS sentences in catalogs and never rely on CSS `text-transform: capitalize` on PT-BR text.
+5. Register through the owning provider/config, then test locale, fallback locale, interpolation, and consumer override behavior.
+6. Update the visible editor/runtime behavior and any declared default descriptors in the same change.
 
 Do not scatter microcatalogs among templates/components when the library has a shared catalog. Do not use a default parameter, an `err.message`, a translated-looking string constant, or a `labels` object as a hidden second catalog.
 
