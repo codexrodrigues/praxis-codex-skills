@@ -2131,10 +2131,10 @@
         "praxis-rich-content-runtime",
         "praxis-angular-agents-governance"
       ],
-      "skillMdSha256": "4BBE3B1B05B4B61516DC44B043515203BE650743EEEE2C79FBFBB6DF22AF6E8B",
-      "treeSha256": "8078E22C0407C0C851488C1B3C3A498A5A9424538F85000B3A11EF04C2D26A63",
-      "sha256": "4bbe3b1b05b4b61516dc44b043515203be650743eeee2c79fbfbb6df22af6e8b",
-      "bytes": 5612
+      "skillMdSha256": "09F15E0A836CDF559F6F9B1E0203652BD887B58941BD7969FE73A764A07A0B3A",
+      "treeSha256": "3C99965DC30808D251CE89E91EBE97BC48ACEFADEB6D1EFDA1F6101D74403A20",
+      "sha256": "09f15e0a836cdf559f6f9b1e0203652bd887b58941bd7969fe73a764a07a0b3a",
+      "bytes": 6698
     },
     {
       "name": "praxis-rich-content-integration-adapters",

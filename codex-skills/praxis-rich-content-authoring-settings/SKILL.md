@@ -18,6 +18,7 @@ Before editing code or guidance, inspect:
 - `projects/praxis-rich-content/README.md`
 - `projects/praxis-rich-content/src/lib/praxis-rich-content-config-editor.ts`
 - `projects/praxis-rich-content/src/lib/praxis-rich-content-config-editor.spec.ts`
+- `projects/praxis-rich-content/src/lib/praxis-rich-content-config-editor.integrity.spec.ts`
 - `projects/praxis-rich-content/src/lib/rich-content-authoring.ts`
 - `projects/praxis-rich-content/src/lib/rich-content-authoring.spec.ts`
 - `projects/praxis-rich-content/src/lib/rich-content-document-validator.ts`
@@ -66,11 +67,25 @@ card/content/compose actions, swaps, type replacement, valid-node cloning and
 repair of a temporarily invalid structured document. Apply/Save stays blocked until
 all surviving errors are repaired; verify the accepted envelope through reopen.
 
+In a media block, edit only the title or subtitle literal. Clearing the literal
+keeps its text node, ID, conditions, style and expression. The renderer prefers
+`textExpr` over `text`. Changing the binding or removing the node is a separate
+explicit edit. Compare the whole document, including siblings, after reopening.
+
+Test draft ownership in both directions with mounted controls. An incomplete
+or structurally invalid full JSON draft must survive switching modes and trying
+to add a block, with exact text and diagnostics intact. Repair an invalid root
+class separately. Keep a temporarily empty required guided field focused and
+repairable. While a focal field is invalid, inspecting the full JSON must not
+clear its error. Include card media component inputs in reorder and removal
+tests. Only initialize an empty document for a new input or explicit reset to
+empty. Check provider validity and absence of output before repair.
+
 ## Validation
 
 Use the smallest reliable proof:
 
-- `praxis-rich-content-config-editor.spec.ts`
+- `praxis-rich-content-config-editor.spec.ts` and `praxis-rich-content-config-editor.integrity.spec.ts`
 - `rich-content-authoring.spec.ts`
 - `rich-content-document-validator.spec.ts`
 - Settings Panel round-trip validation when hosted editor behavior changes
