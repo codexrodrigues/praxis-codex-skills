@@ -1,6 +1,6 @@
 ---
 name: praxis-table-runtime-data
-description: Use when Codex must inspect, change, or scaffold @praxisui/table runtime behavior: remote versus local data mode, TableConfig, columns, pagination, sorting, expansion, renderers, selection, CRUD resourcePath, GenericCrudService integration, export, analytics projections, or runtime observations.
+description: "Use when Codex must inspect, change, or scaffold @praxisui/table runtime behavior: remote versus local data mode, TableConfig, columns, pagination, sorting, expansion, renderers, selection, CRUD resourcePath, GenericCrudService integration, export, analytics projections, or runtime observations."
 ---
 
 # Praxis Table Runtime Data
@@ -52,7 +52,8 @@ Only `lacuna-real-de-contrato` can justify a new public contract. Prefer fixing 
 
 ## Runtime Change Guidance
 
-- For remote resource flows (`@praxisui/table@10.0.0-rc.50+`), ground columns, filters, id fields, actions, surfaces, and availability in schema/capability discovery instead of hardcoded host lists. `TableSchemaColumnProjector` (`table-schema-column-projector.ts`) automatically projects `@TableView` and `@MicroVisualization` field metadata into columns: `tableOrder ?? order`, `pinned ?? sticky` (`'start' | 'end' | true`), `tableHidden`, `quickView` (propagated onto `compose` items too), `microVisualization` (when `presentation.presenter === 'microVisualization'` or `isPraxisPresentationVisualizationTableSafe`, including `emptyText`/`emptyTextExpr`), `sortField` (`x-ui.sortField`), and numeric alignment (`tabular-nums`).
+- For remote resource flows (`@praxisui/table@10.0.0-rc.50+`), ground columns, filters, id fields, actions, surfaces, and availability in schema/capability discovery instead of hardcoded host lists. `TableSchemaColumnProjector` (`table-schema-column-projector.ts`) automatically projects `@TableView` and `@MicroVisualization` field metadata into columns: `tableOrder ?? order`, `pinned ?? sticky` (`'start' | 'end' | true`), `tableHidden`, `quickView` (propagated onto `compose` items too), `microVisualization` (when `presentation.presenter === 'microVisualization'` or `isPraxisPresentationVisualizationTableSafe`, including `emptyText`/`emptyTextExpr`), and `sortField` (`x-ui.sortField`).
+- **Numeric comparison.** Table styles can request equal-width digits (`tabular-nums`) even for dates. This says nothing about the reading edge. For right-aligned comparison, project `ColumnDefinition.align` as `'right'` only on explicitly identified plain amounts or counts. Respect user overrides and keep identifiers, composed cells and microvisualizations out of that rule. Test the resolved columns and check both header and value in the rendered table.
 - **Deterministic Column Order, Safe Sort & Masked Micro-Visualizations (`PLAT-EVO-34`):**
   - Always sort columns through the canonical `orderTableColumns` comparator (`column.order`, with `tableOrder ?? order` resolved during schema projection: finite numbers first—including `0` assigned by drag-and-drop—ties broken by original index, and unnumbered fields placed after numbered ones).
   - Resolve sortability strictly via `isColumnSortable` / `findColumnForSort` honoring `sortField`, hidden columns, and authorization (`fieldAccess.forbiddenFieldUses.includes('SORT')` or `fieldAccess.visible === false` must coerce `sortable = false` and never be re-enabled by saved overrides).
