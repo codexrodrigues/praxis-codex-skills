@@ -72,10 +72,25 @@ keeps its text node, ID, conditions, style and expression. The renderer prefers
 `textExpr` over `text`. Changing the binding or removing the node is a separate
 explicit edit. Compare the whole document, including siblings, after reopening.
 
+Treat a temporarily empty timeline `actionId` as an incomplete action on its
+original owner. Preserve `payload`, `payloadExpr`, `availabilityExpr`,
+`confirmMessage`, and all other authored properties. Keep the ID field
+editable and block Apply/Save until the author supplies a valid ID or
+explicitly removes the action. Entering a value in another action field first
+must keep the partial action without inventing an ID. Test both edit orders
+and explicit removal on `itemTemplate`, an entry in `items[]`, and a nested
+entry in `items[].children[]`. Verify that the provider is invalid and emits no
+value while the action is incomplete. Compare the whole document, including
+siblings, after restoring the original ID and reopening the applied document.
+
 Test draft ownership in both directions with mounted controls. An incomplete
 or structurally invalid full JSON draft must survive switching modes and trying
-to add a block, with exact text and diagnostics intact. Repair an invalid root
-class separately. Keep a temporarily empty required guided field focused and
+to add a block, with exact text and diagnostics intact. An invalid external
+`rootClassName` blocks structural edits at the root and in nested collections,
+including compose children. Keep the class field editable. Exercise add,
+reorder, remove, and type changes through the guided controls and command
+handlers, then verify that repairing only the class permits applying the same
+document. Keep a temporarily empty required guided field focused and
 repairable. While a focal field is invalid, inspecting the full JSON must not
 clear its error. Include card media component inputs in reorder and removal
 tests. Only initialize an empty document for a new input or explicit reset to
