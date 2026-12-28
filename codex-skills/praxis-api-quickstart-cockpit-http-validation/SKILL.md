@@ -1,6 +1,6 @@
 ---
 name: praxis-api-quickstart-cockpit-http-validation
-description: Use when Codex must implement, audit, or document Praxis API Quickstart HTTP evidence: the starter-bundled Praxis Cockpit, Cockpit reference inventory, verify-cockpit scripts, OpenAPI/schema/action/surface/relationship/stats/option-source contracts, build identity, domain-catalog context, domain authoring, governed domain-rule/knowledge/federation smokes, executable HTTP examples, or published-host diagnosis.
+description: 'Use when Codex must implement, audit, or document Praxis API Quickstart HTTP evidence: the starter-bundled Praxis Cockpit, Cockpit reference inventory, verify-cockpit scripts, OpenAPI/schema/action/surface/relationship/stats/option-source contracts, build identity, domain-catalog context, domain authoring, governed domain-rule/knowledge/federation smokes, executable HTTP examples, or published-host diagnosis.'
 ---
 
 # Praxis API Quickstart Cockpit HTTP Validation
@@ -29,6 +29,7 @@ Read the evidence producer and consumer, not only its prose:
 - `https/*.http`
 - `scripts/verify-cockpit-*.sh`
 - `scripts/ensure-domain-catalog-context.sh`, `scripts/verify-domain-catalog-context.sh`, and `scripts/verify-domain-catalog-authoring-runtime.sh`
+- `docs/SEMANTIC-DOMAIN-CATALOG-CONTRACT.md` and `scripts/workspace/domain-catalog-contract.sh` for live catalog identity and ingest safeguards
 - `scripts/verify-domain-rules-runtime.sh`, `scripts/verify-domain-knowledge-change-set-runtime.sh`, and `scripts/verify-domain-federation-runtime.sh`
 - `PraxisCockpitStarterConsumptionIntegrationTest` and `ActuatorInfoBuildContractIntegrationTest`
 
@@ -83,7 +84,15 @@ Run only the verifier for the changed semantic surface during development. For a
 
 ### 3. Read-Only Domain Grounding And Authoring Evidence
 
-`verify-domain-catalog-context.sh` reads persisted releases and governed catalog items. `verify-domain-catalog-authoring-runtime.sh` reads resource-scoped context and authoring candidates, checks governed summaries and safe context hints, and only requires LLM diagnostics when its configured mode/key makes that contract applicable.
+`verify-domain-catalog-context.sh` uses GET to compare the live `/schemas/domain?resourceKey=...` response with persisted releases and governance items. The Quickstart's Metadata producer and Config catalog use `spring.application.name`, which defaults to `praxis-api-quickstart`. Set `SERVICE_KEY` explicitly when proving a host with a different application name. Use the host's allowed `Origin` (`https://praxisui.dev` for the public Quickstart) and the intended `X-Tenant-ID` and `X-Env` throughout.
+
+Use the following checks to prove the exact producer and persisted scope.
+
+1. Check that the producer returns one `praxis.domain-catalog/v0.2` catalog with the expected `.service.serviceKey` and the requested `.resourceKey`. Require a 64-character hexadecimal `.release.sourceHash` and the exact `.release.releaseKey` of `<serviceKey>:<resourceKey>:<first 16 characters of sourceHash>`.
+2. Query `/api/praxis/config/domain-catalog/releases` by both `serviceKey` and `resourceKey` in the same tenant and environment. A passing proof requires one match for the exact release key and agreement on schema, service, tenant, environment, and full hash. When the response includes `resourceKey`, it must match too.
+3. Query `/api/praxis/config/domain-catalog/items` by that release key and require governance items belonging to the same release.
+
+`verify-domain-catalog-authoring-runtime.sh` checks resource-scoped context, authoring candidates, governed summaries, and safe context hints. It requires LLM diagnostics when its configured mode and key make that contract applicable.
 
 Use these before authoring a decision. They prove semantic scope, governed context, release identity, and safe projection; they do not execute business rules or grant permission to author arbitrary patches.
 
@@ -91,7 +100,7 @@ Use these before authoring a decision. They prove semantic scope, governed conte
 
 Treat these as controlled write workflows, not casual public-host probes:
 
-- `ensure-domain-catalog-context.sh` may ingest `/schemas/domain` when persisted context is missing.
+- `ensure-domain-catalog-context.sh` can POST the current `/schemas/domain` payload when the exact release or its governance items are missing. Single and batch uploads use the same preflight. A producer identity, schema, key or hash mismatch, or a conflicting or duplicate persisted release, blocks the POST even in forced mode. After ingest, verify the exact persisted release and its scoped governance items again.
 - `verify-domain-rules-runtime.sh` creates/transitions definitions and materializations and can publish/verify selection, validation, workflow, and approval-policy projections.
 - `verify-domain-knowledge-change-set-runtime.sh` creates, validates, approves, applies, and optionally reverts governed evidence.
 - `verify-domain-federation-runtime.sh` writes and activates a candidate federation release.
@@ -111,6 +120,8 @@ Diagnose in this order:
 5. Fix the owner, then retain or extend the quickstart verifier as downstream proof.
 
 Respect the host's documented CORS, `Origin`, tenant/environment, authentication, CSRF, and ETag requirements. Do not invent an origin, port, bypass header, or public read/write policy for a smoke.
+
+If catalog ingest returns HTTP 422 with a schema violation in the live `/schemas/domain` payload, capture the diagnostic path and fix the Metadata producer or the resource declaration that supplies it. Recheck the corrected published payload, release key and hash before rerunning the authorized ingest. Submit the producer's original payload so the stored release retains its declared content identity.
 
 ## HTTP Examples And Public Narrative
 
@@ -145,6 +156,7 @@ Use the smallest reliable validation:
 | actions/surfaces/relationships/stats/options/structural UI | the corresponding single `scripts/verify-cockpit-*.sh` verifier |
 | option-source dependency, reload, or invalid-selection semantics | `scripts/verify-cockpit-option-source-contracts.sh` plus the focused quickstart option-source tests from `praxis-api-quickstart-domain-pilots` |
 | persisted domain context/authoring context | `scripts/verify-domain-catalog-context.sh` or `scripts/verify-domain-catalog-authoring-runtime.sh` against an approved scope |
+| catalog script identity and preflight | `python3 -m unittest discover -s scripts/workspace -p test_domain_catalog_scripts.py` with mocked HTTP |
 | rules, knowledge, or federation lifecycle | the specific mutating script in an isolated scope; use the config-starter focused suite for canonical implementation changes |
 | public release proof | focused serial verifier(s), `/actuator/info`, and the relevant published evidence only after local proof is green |
 
