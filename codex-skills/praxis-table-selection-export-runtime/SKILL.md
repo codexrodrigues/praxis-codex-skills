@@ -87,6 +87,17 @@ selection and test the header, both rows and dispatch. Never restore old choices
 A related Quick View mutation may refresh the view. Only a confirmed deletion
 in the same resource and context can remove the matching ID directly.
 
+After the local filter removes A, retry both snapshots of A through
+`toggleRow` and the current one through `selection.select`. The public CDK
+model, detail, counters and canonical events must stay clear of A. Check
+membership again before dispatch and export, including an in-place ID change.
+Inspect selected keys, selected items, loaded rows, in-memory CSV and late
+downloads. A pending selection export cannot widen to the filtered result.
+A fresh automatic export with no selection can still export that result.
+Retain a valid off-page B. For Quick View, require a compatible endpoint,
+resolved API signature, resource and identity field with an agreeing outcome.
+A missing origin permits refresh only.
+
 ## BASIC Uniform Bulk Workflow
 
 For the first uniform UI, consume `UNIFORM_UPDATE / SYNC / EXPLICIT / PER_ITEM`
