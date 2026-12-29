@@ -31,6 +31,7 @@ Inspect `@praxisui/core` collection export models/services and global action pay
 ## Selection Rules
 
 - Use canonical outputs: `rowClick`, `selectionChange`, `widgetEvent`, `resourceEvent`, and `recordSurfaceOpen` as applicable.
+- In CRUD, expire click-only targets on a new result set. Exercise deselection with `selectedRows: []` followed by rowClick and keep intentional persistent selections across pages.
 - Preserve `selectionChange` shape with trigger, selectedRows, selectedCount, optional row, and tableId.
 - For Material single selectors, consume the semantic `change` output rather than treating a host `click` as a selection change. The enlarged touch target can stop that click, while a label can forward an additional native click. Keep row-click propagation separate, and test native input, label, touch target, repeated activation and the existing keyboard-clear path. Assert one canonical selection event and matching selected rows; a checked DOM radio alone is not evidence that Table state or its consumers updated.
 - Distinguish selection modes and focus targets in browser proof. With single selection and `mode: row`, Enter/Space on the row selects it; it does not clear it. `mode: both` exposes the explicit selector alongside row activation. Space on the focused checked selector uses the existing deselection path. Verify the selector state, canonical selected count, and downstream detail empty state together. Do not promise repeated-click deselection or implement host-local state clearing to compensate for an unexposed selector.
@@ -135,6 +136,7 @@ Keep the existing visible local Excel action separate. Exercise the mounted
 query-integrity and runtime-operations suites.
 
 - Use `PraxisCollectionExportService` and core export request/result contracts.
+- Resolve `auto` through Core's `resolvePraxisExportScope` using the same selection and predicates as the provider. Selection wins. Empty nested inputs keep the current page. False and zero are effective predicates. Compare loaded rows, metadata and the outgoing HTTP scope.
 - Honor declared formats and scopes: `selected`, `filtered`, `currentPage`, `all`, and `auto`.
 - `selected` scope must come from selected row state or selected ids; `filtered` scope must come from effective filters/query context; `currentPage` from the current paged data.
 - Do not add direct CSV/PDF/XLS generation in a host or table branch when core collection export already owns the operation.

@@ -187,6 +187,18 @@ from `@praxisui/visual-builder`, `<praxis-resource-page>` also exposes the nativ
 contextual business-rules inspector inside `SURFACE_DRAWER_BRIDGE` without host-local
 glue components.
 
+## Remote workspace bindings and confirmed totals
+
+For each active dimension, check for a supplied binding before first load.
+A partial field catalog can omit a binding. Wait for resource discovery when
+needed, cancel stale responses and prove retry after failure. A valid schema
+can have no applicable binding. Compare identities and request bodies across
+rows, COUNT and export in `praxis-crud-filter-execution.spec.ts`.
+
+Inspect publication metadata on both the response envelope and data. Withhold
+incomplete, suppressed or unavailable collection indicators, including the
+schema total fallback. Test recovery with a confirmed complete response.
+
 ## Resource Page Context Lifecycle
 
 Consume `EnterpriseRuntimeContextService.contextChanges$` rather than a private
