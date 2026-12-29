@@ -289,7 +289,10 @@ Use Table's effective action and binding after `configChange`. Remove or
 replace the command, narrow the bounds, disable it or its group, and deny
 availability. Revoke the slot in a menu, its parent, the toolbar and a bulk
 group separately. Change the confirmation operation while preserving the
-command name. Check the final guard synchronously before the next render.
+command name. Reuse Table's `isToolbarSelectionActionDisabled` for a live
+toolbar control and its parent, and `isFloatingBulkActionDisabled` for the
+bulk group. Include pending discovery, denied capability and tighter limits
+on the published operation. Check the guard before the next render.
 After READY, change capability, query, context or selection. Verify the
 accessible reason and zero confirm calls including keyboard and direct dispatch.
 A valid double click sends once. Preserve custody and observation after dispatch.
