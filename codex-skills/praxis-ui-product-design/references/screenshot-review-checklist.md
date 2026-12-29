@@ -28,6 +28,22 @@ identity versus link categories, and clipping at the toolbar/control strip.
 Check native scroll as well as transform and focused-element bounds. A screenshot
 cannot prove event ordering, focus restoration, delivery or human comprehension.
 
+For a ScopeBar with projected inline filters, test the composed surface.
+
+- At a fixed viewport and density, measure bar height and control bounds with
+  zero active filters, after applying a filter and after clearing it. Check for
+  clipping, overlap and unexpected row shifts.
+- For a tri-state toggle, inspect the visible label and state in all three
+  positions. Exclude hidden sizing copies from measurements. Each state must
+  be readable without a tooltip. Verify keyboard focus returns to the toggle
+  after clearing it.
+- In compact layouts, check keyboard access through the disclosure when
+  present. Collapse and reopen it with an active filter. Verify the projected
+  filter instance survives and the query, locks and selection stay unchanged.
+  Keep raw filter values out of the collapsed summary.
+- Exercise scope reset and individual field clearing separately. Verify each
+  against the configured defaults and the resulting query.
+
 Ask these from the screenshot, not from code intent:
 
 1. What does the eye see first?
