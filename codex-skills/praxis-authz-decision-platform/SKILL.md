@@ -19,10 +19,10 @@ Never conflate deterministic business rules with authorization/data-protection p
 Inspect the canonical owners and contracts before changing code or authoring policies:
 
 - Published Maven Central coordinates (`0.1.0-beta.*` line under `io.github.codexrodrigues`):
-  - `io.github.codexrodrigues:praxis-authz-contracts:0.1.0-beta.2`
+  - `io.github.codexrodrigues:praxis-authz-contracts:0.1.0-beta.7`
   - `io.github.codexrodrigues:praxis-authz-enforcement-core:0.1.0-beta.2`
-  - `io.github.codexrodrigues:praxis-authz-opa:0.1.0-beta.2`
-  - `io.github.codexrodrigues:praxis-authz-starter:0.1.0-beta.20` (consumes `0.1.0-beta.2` upstream modules, `praxis-config-starter:0.1.0-rc.181`, and `praxis-metadata-starter:8.0.0-rc.224`)
+  - `io.github.codexrodrigues:praxis-authz-opa:0.1.0-beta.8`
+  - `io.github.codexrodrigues:praxis-authz-starter:0.1.0-beta.40` (Wave 3 `PLAT-EVO-I` baseline; consumes `praxis-authz-contracts:0.1.0-beta.7`, `praxis-authz-opa:0.1.0-beta.8`, `praxis-config-starter:0.1.0-rc.267`, and `praxis-metadata-starter:8.0.0-rc.239` when aligned in hosts)
 - Architecture & Contract Closure Pack (`CC01–CC12`):
   - `docs/architecture/praxis-policy-starter/README.md`
   - `docs/architecture/praxis-policy-starter/decision-platform-contract-closure-pack.md`
@@ -176,6 +176,12 @@ effects without executing the host operation or its obligations.
 13. **Governed Analytical Recipes, Hierarchy & Flow Stats (`R10`, M2-2):**
    - `AuthzVerifiedAnalyticalRecipeAuthorizationFilter` filters `@VerifiedAnalyticalRecipe` discovery fail-closed across `/capabilities`, `/stats/capabilities`, and `/stats/recipes` (returning an empty list if caller context is missing or `SEARCH` gate != `ALLOW`, and omitting recipes referencing denied `GROUP`/`AGGREGATE`/`FILTER`/`JOIN`/`VALUE` attributes, including `AGGREGATE` for `DISTRIBUTION`/`HISTOGRAM`).
    - `AuthzGovernedStatsQueryExecutor#executeHierarchy` (`/stats/hierarchy`) and `#executeFlow` (`/stats/flow`) enforce pre-SQL `FieldUseQueryGuard` checks (`403` before SQL) across `dimensionDescriptors`/`idDescriptor`/`parentDescriptor`/`sourceDescriptor`/`targetDescriptor`/`stageDescriptors` (`GROUP`), `resolvedMetrics` (`AGGREGATE`), and `request.filter()`/`request.rootKey()` (`FILTER`), preserve SDC `k-anonymity` (`defaultMinBucketCount` and per-field `minBucketCount` via `filterStatsFieldRegistry`), and permit read-only consolidation read access without widening mutating operations.
+14. **Wave 3 Host Ergonomics (`PLAT-EVO-I` — `contracts:0.1.0-beta.7`, `opa:0.1.0-beta.8`, `starter:0.1.0-beta.40`):**
+   - **Modular Policy Contributor SPI:** Prefer `AuthzResourcePolicyContributor` + `AuthzResourcePolicyRegistration` (composed deterministically and fail-closed against duplicate keys, invalid override keys, and `serviceKey` mismatches) instead of monolithic host bootstrap builders.
+   - **Metadata-Derived Masking & Drift Guard (`AUTHZ-HOST-015`):** `DomainGovernanceAuthzPolicyMatrix` derives `MASK`, `SEARCH`-deny, `VALUE + DENY` (for non-nullable governed fields), and `REVEAL` rules directly from `@DomainGovernance` and `@AuthzMask` (preserving explicit registration overrides and `responseDtoClassesByResourceKey` fallback). `AuthzHostReadinessReviewer` fails startup closed via `AUTHZ-HOST-015` on unprotected governed fields or surface drift.
+   - **Typed Condition DSL (`OpaPolicyExpressions`):** Author policy conditions with `OpaPolicyExpressions` (`praxis-authz-contracts:0.1.0-beta.7`) instead of raw `Map.of("var", ...)` literals; validates finite JSON values and `[a-zA-Z0-9_]+` path segments fail-closed.
+   - **Executable Digest Separation & Localized PAP Curation (`AuthzPolicyLabelResolver`):** `RegoV1PolicyCompiler.buildDefinitionPreimage` (`praxis-authz-opa:0.1.0-beta.8`) hashes only the executable contract (excluding `policy.title`, `policy.description`, and `rule.description` from Stages 1..8), while `AuthzPolicyLabelResolver` serves `en`/`pt_BR` labels via `MessageSource` without changing `Stage 1` digests or causing OPA cache misses/reloads on editorial edits.
+   - **Starter-Owned Lazy-Init Protection:** `praxis-authz-starter` registers its own `LazyInitializationExcludeFilter` (covering `AccessPolicyReleaseReconciler` and mandatory startup initializers) so hosts running `spring.main.lazy-initialization=true` do not hardcode starter bean names.
 
 ## 4. Validation & Release Order
 
