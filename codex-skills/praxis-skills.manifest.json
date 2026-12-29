@@ -1780,10 +1780,10 @@
         "praxis-api-quickstart-cockpit-http-validation",
         "praxis-http-examples-llm-smoke"
       ],
-      "skillMdSha256": "B2B9BAD9B5C16A22DDB7679D02A8B0C0AEF589FCDA69A97B55121512930795C4",
-      "treeSha256": "57C4DB6FE92D5C687F191BE2F843C7BB99E026F47332572DCF6D42D2E94E9C99",
-      "sha256": "b2b9bad9b5c16a22ddb7679d02a8b0c0aef589fcda69a97b55121512930795c4",
-      "bytes": 9306
+      "skillMdSha256": "AF31FC783140C8C5C9BB8DCE6D1B07A6BFA3F1EF2958BF559399514DBA819F6E",
+      "treeSha256": "AC86F2FC323A4F55C1A03D43991F56C887413677B52CB250AC6FE268B9211BD8",
+      "sha256": "af31fc783140c8c5c9bb8dce6d1b07a6bfa3f1ef2958bf559399514dba819f6e",
+      "bytes": 10913
     },
     {
       "name": "praxis-list-ai-validation",

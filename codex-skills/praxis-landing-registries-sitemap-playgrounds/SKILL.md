@@ -24,7 +24,7 @@ Inspect the landing publication surface before editing:
 - `src/app/playground/**`
 - `public/examples/**`
 - `public/sitemap.xml`
-- `public/llms.txt`, `public/llms-full.txt`, and `public/llm-index.json`
+- `public/angular.md`, `public/llms.txt`, `public/llms-full.txt`, and `public/llm-index.json`
 - `tools/sync-sitemap.mjs`
 - `tools/validate-published-guides.mjs`
 - `tools/sync-dynamic-page-examples-catalog.mjs`
@@ -79,6 +79,19 @@ Only real gaps in the owning contract justify new canonical fields or route sema
 
 ## Initial HTML For Technical Documentation
 
+In `tools/sync-vendor-docs.mjs`, group generated documentation items by the
+declared destination before resolving surfaces by kind. Preserve the owning
+package, route and `docId`. For example, `@praxisui/list` publishes both
+`praxis-list` and `praxis-relationship-graph`. Each needs its own overview and
+API in the docs shell and sitemap. Check the generated items and compare the
+actual sitemap URLs with every enabled, indexable documentation destination.
+
+Keep the canonical overview check for the package link in `tools/lib/angular-catalog.mjs`.
+In `tools/lib/technical-docs-publication.mjs`, project every routed `docs-shell`
+overview/API Markdown surface, including the Graph overview with
+`canonical: false`. Exclude `source-only` even when marked canonical. Reject
+duplicate routes and verify each page's own canonical URL, heading and content.
+
 For discoverability work, audit the public GET response before editing: HTTP 200
 and a valid route do not prove that a crawler receives documentation. Inspect
 initial body text, headings and code with JavaScript disabled. Reuse the existing
@@ -92,6 +105,13 @@ routes. Account for the application base URL when rendering fragment links.
 A manifest may reference an internal curation plan: that is not visitor copy.
 For an interactive examples page, project its existing visitor-facing catalog and
 code; clearly distinguish readable examples from previews requiring JavaScript.
+
+For `/angular`, `/llms` and `/llms-full`, compare the ordered H2–H4 IDs in
+initial HTML with the shared Markdown `extractToc` output. In
+`llms-doc-page.component.ts`, restore only TOC-derived IDs after Angular
+renders sanitized content. Verify every TOC link resolves, then test a click
+and direct navigation to the copied page-qualified fragment. The heading
+must be in view and the matching link must have `aria-current="location"`.
 
 Validate content completeness in the generated and hosted HTML, not merely a
 crawler marker, then prove no-JavaScript reading and normal Angular bootstrap.
@@ -109,6 +129,7 @@ Choose the smallest sufficient gate:
 - docs markdown/component docs: `npm run docs:validate`
 - docs coverage report: `npm run docs:coverage`
 - vendor docs projection: `npm run validate:vendor-docs`
+- For documentation destinations and anchors, run `node --test tools/lib/technical-docs-publication.test.mjs`, `npm run test:angular-catalog`, `npm run validate:crawler-publication` and `npm run e2e:llm-publication`. Check the production build with `npm run validate:crawler-publication:dist`.
 - dynamic-page examples: `npm run validate:dynamic-page-examples`
 - table manifests/examples: `npm run validate:table-manifests`
 - quickstart domain catalog projection: `npm run validate:quickstart-domain-catalog`
