@@ -1,6 +1,6 @@
 ---
 name: praxis-table-renderer-state-diagnostics
-description: Use when Codex must implement, audit, or debug @praxisui/table renderers and user-visible states: column renderers, rich-content adapters, data formatting, empty/loading/error states, loadingStateChange, runtime observations, diagnostics, i18n copy, row/column renderer precedence, or renderer-specific specs.
+description: "Use when Codex must implement, audit, or debug @praxisui/table renderers and user-visible states: column renderers, rich-content adapters, data formatting, empty/loading/error states, loadingStateChange, runtime observations, diagnostics, i18n copy, row/column renderer precedence, or renderer-specific specs."
 ---
 
 # Praxis Table Renderer State Diagnostics
@@ -34,6 +34,22 @@ Inspect `@praxisui/core` rich-content, i18n, loading, and runtime observation co
 - Keep row/column conditional renderer placement owned by table; visual effect payload semantics belong to `@praxisui/table-rule-builder`.
 - Use data formatter services for dates, numbers, booleans, currency, percentage, value mapping, masks, and text transforms.
 - Keep unsafe HTML, raw media URLs, large payloads, and unredacted runtime observations out of user-facing diagnostics unless the contract explicitly allows them.
+
+### Cell typography and clipping
+
+Trace the computed font from the host and density through cell and column
+styles to the element that paints the text. Check the quick view button's
+numeric variant separately from the cell. Keep identifiers as strings.
+Compare a standalone badge with a composed badge and a chip before changing
+their sizing. Preserve explicit column styling and conditional foregrounds.
+
+Before enabling wrapping, distinguish Material rows and cards that can grow
+from the CDK viewport with a fixed item size. Exercise both paths in
+`praxis-table.badge-renderer-rich-content.spec.ts` with a long label and a
+narrow column. Compare the rendered text and badge rectangles against the
+content container. A badge can fit its own scroll width while its parent clips
+it. In the browser, wait for the actual row action after remote refresh and
+hit-test it and the priority fields near sticky boundaries in both densities.
 
 ## State And Diagnostics Rules
 
