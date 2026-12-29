@@ -261,12 +261,35 @@ integrated source before promising this lifecycle in an older published version.
 
 ## Selection And Final Proposal
 
+Resolve the target origin before the first asynchronous step. Exercise
+`selectedRows: [A]`, `selectedRow: A`, implicit `onAction` with A selected,
+and an explicit row gesture independently. An explicit empty array wins over
+a stale singular value. Compare the selection revision, current IDs, query,
+scope and effective command at the last effect. A direct row remains independent
+of selection changes, subject to its own identity, context, query and policy.
+Use Table's `selectionScopeRevision` and `queryPending` to distinguish query
+invalidation from a selection-only change.
+
+With mounted Table, CRUD, a real confirmation dialog and HTTP testing transport,
+measure DELETE requests and successful reconciliations by ID. For stable A,
+clear, swap to B and cancel, expect 1/0/0/0 for each selection origin and
+1/1/1/0 for the direct row. Always expect zero for B. Include `rows: [A]`,
+A → B → A, silent clear, ID mutation, denial, failure and a late response.
+Only reconcile the sent ID after success. A recycled object must never cause
+a different record to be removed. Never exercise these mutations in production.
+Hold duplicate preparation and verify that only a current request opens CREATE.
+
 Delay ITEM discovery, workflow and ETag reads during a toolbar edit. Clear
 or replace the selection before resolving each wait. Check both activation
 and opening including fallback. A stable edit opens once. Keep a direct row
 gesture independent of selection.
 
 Mount both bulk dialogs through CRUD in `praxis-crud-filter-execution.spec.ts`.
+Use Table's effective action and binding after `configChange`. Remove or
+replace the command, narrow the bounds, disable it or its group, and deny
+availability. Revoke the slot in a menu, its parent, the toolbar and a bulk
+group separately. Change the confirmation operation while preserving the
+command name. Check the final guard synchronously before the next render.
 After READY, change capability, query, context or selection. Verify the
 accessible reason and zero confirm calls including keyboard and direct dispatch.
 A valid double click sends once. Preserve custody and observation after dispatch.
