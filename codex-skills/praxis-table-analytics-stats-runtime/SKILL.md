@@ -31,7 +31,12 @@ Inspect `praxis-metadata-starter` when the projection or stats endpoint contract
 2. Find the projection by `projectionId`.
 3. Resolve presentation with `AnalyticsPresentationResolver`, preferring `analytic-table`.
 4. Build the stats execution plan with core `AnalyticsStatsRequestBuilderService`.
-5. Apply normalized table `queryContext.filters` to the stats request.
+5. Before stats transport, admit the plan filter and complete query context with
+   Core's `resolveFilterExecution` and the source resource's execution schema.
+   Check the first emission with delayed metadata, vetoed fields and unsupported
+   expressions. A blocked projection must send no aggregate request. Preserve the
+   declared denominator of an independent summary. Exercise the real injected
+   service in `analytics-table-stats-api.service.spec.ts`.
 6. Execute stats API and project buckets/points into `AnalyticsTableRow[]`.
 7. Adapt projection into a local-mode `TableConfig` with pagination/sorting client strategies.
 8. Fall back to declared fallback projection/rows with an explicit source/error when remote analytics fails.

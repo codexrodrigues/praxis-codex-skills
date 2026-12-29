@@ -38,6 +38,17 @@ For backend grounding, inspect `praxis-metadata-starter` filter DTO and resource
 
 ## Filter Contract Rules
 
+Trace the first request as well as reload and recovery in
+`praxis-table.query-integrity.spec.ts`. Preserve the original criteria while
+waiting for Core's execution schema. A response field, a control or an editing
+lock cannot authorize FILTER. An explicit veto, an unavailable request key, a
+type conflict or an unsupported expression blocks the complete request.
+`queryContext.filters` takes precedence on shared flat keys. Keep false and zero.
+Use `resolveFilterExecution` to verify the expression against its operands and
+flat projection. Never trust a lossless flag alone or flatten OR. Invalidate
+rows, totals, selection, actions and dependent readings on rejection or context
+replacement. Test late replies, retry and accessible localized feedback.
+
 - `PraxisFilter` emits filter payload snapshots; the host sends them to the canonical backend endpoint.
 - On `@praxisui/table@10.0.0-rc.53+`, bind `[lockedFilterFields]` on `PraxisFilterComponent`, `PraxisTable`, and `PraxisTableToolbar` for structural scope keys (tenant, organization, workspace dimension, or master-detail parent ID): `isLockedFilterField()` keeps locked criteria active in emitted filter payloads while excluding them from `countActiveUnlockedFilters()`, preserving them across `onClear()`, and hiding their removable cross-filter chips via `getActiveCrossFilters()`. When `alwaysVisibleFields` / `filterBar.inlineFields` is left `undefined`, `PraxisTable` and `PraxisFilterComponent` automatically derive inline filter fields from `/schemas/filtered` (`x-ui.inlineFilter === true` or `x-ui.inline === true`) emitted by backend `@Filterable(inline = true)` (respecting an explicit `[]` opt-out) and notify `PraxisResourcePage` via `discoveredInlineFilterFieldsChange`.
 - Discovered backend action metadata automatically enriches toolbar/row actions with `icon`, `tone`, `modifiedFields`, and `disallowedStateReason` without host-local action decorators.

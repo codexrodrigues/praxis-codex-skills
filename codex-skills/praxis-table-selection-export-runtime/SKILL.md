@@ -125,6 +125,15 @@ composition recipe are derived references to review with this path.
 
 ## Export Rules
 
+For remote data, require a successful current collection matching the admitted
+criteria. Block export while pending, rejected, cancelled or stale. Invalidate
+selection when the authorized population changes. Compare exact IDs and wire
+criteria, including normalized ranges. Scope `all` is incompatible with active
+predicates. A generic provider may query the resource again even for a selection
+or current page, so withhold provider exports on an alternate collection surface.
+Keep the existing visible local Excel action separate. Exercise the mounted
+query-integrity and runtime-operations suites.
+
 - Use `PraxisCollectionExportService` and core export request/result contracts.
 - Honor declared formats and scopes: `selected`, `filtered`, `currentPage`, `all`, and `auto`.
 - `selected` scope must come from selected row state or selected ids; `filtered` scope must come from effective filters/query context; `currentPage` from the current paged data.

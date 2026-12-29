@@ -172,6 +172,13 @@ Runtime component observations are redacted, time-bounded, untrusted grounding e
 
 ## Decision Rules
 
+For links to Table, trace the analytical filter hub and dynamic widget page
+through `table-filter-delivery.ts` and `table-filter-locks.ts`. Keep structural
+keys and the expression across partial updates. The destination must receive the
+full predicate even when its visual fields are incomplete. Check both direct
+links and routed updates with the hub and dynamic-widget-page specs. A lock only
+controls editing. Admission belongs to the current operation at the destination.
+
 - If the task is about authoring a page/editor graph, use the builder skill as the functional owner and this skill for the runtime contract.
 - If the task is about Page Builder surface handoff or runtime observation evidence, keep Page Builder as the authoring owner and core as the execution/trust-boundary owner.
 - If the task is specifically about `@praxisui/page-builder`, pair with `praxis-page-builder-composition` for palette, canvas, graph, connection editor, and page-builder-owned authoring semantics.
