@@ -78,6 +78,12 @@ storage acknowledgement.
 
 ## Round-Trip Checklist
 
+Use `praxis-table-config-editor.responsive.spec.ts` to check that changing
+`appearance.responsive.breakpoints.mobile` or toggling `mobile.cardMode` preserves
+the authored `mobile.priorityColumns` list across Save and reopen. Keep card
+priorities independent of `columnProjection.order` and selection. Filtering the
+list to visible fields for layout must leave the saved document intact.
+
 For governed page children, inspect `table-page-widget-adapter.ts` and its specs
 against Config's `page-publication-p0` profile. Use `decodeTablePageInputs` and
 `encodeTablePageInputs` for the native envelope, preserving presence of
