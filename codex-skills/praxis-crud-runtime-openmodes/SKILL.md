@@ -42,6 +42,15 @@ Do not rebuild CRUD drawers, modals, or table/form launchers in apps when the mi
 
 ## KPI Band And Table Scope
 
+In remote CRUD wait for a successful current collection before using
+`GenericCrudService.lastCollectionFilterRequest`. Subscription alone cannot
+establish the population. Clear the reading on invalidation, cancellation,
+failure or rejection. Carry only the verified projection to dependent summaries
+and check extra payload criteria against the execution schema. Keep independent
+denominators independent. Run `praxis-crud-filter-execution.spec.ts` alongside
+the band and resource-page suites. Compare collection, group-by and export
+criteria and exact synthetic IDs through filter changes and retry.
+
 For an operational queue, check the host's installed `CrudKpiBandConfig` and
 KPI band runtime before promising that a card follows the table filters.
 `@praxisui/crud@10.0.0-rc.71` lacks the `filterScope` contract. On that version,

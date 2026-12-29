@@ -59,6 +59,15 @@ Also read nearby specs for the exact behavior being changed. They are often the 
 
 ## Runtime Boundary
 
+For remote table filters, read the current operation's request through
+`GenericCrudService.getFilterSchema({ purpose: 'execution', cache: true })`.
+Pass the actual `collectionSurface` when present. This view retains request
+properties without presentation hints. Keep the default editor view for controls.
+Check `resolveFilterExecution` before materializing a constrained query. The result
+must include every active predicate or a blocking diagnostic. Verify a partial
+schema, explicit FILTER veto, revalidation with ETag and a changed enterprise
+context in the service and dimension-field-key suites.
+
 Use canonical metadata as the source:
 
 - `/schemas/filtered`: structural request/response schema, field metadata, `x-ui`, option-source metadata, operation-specific schema shape
