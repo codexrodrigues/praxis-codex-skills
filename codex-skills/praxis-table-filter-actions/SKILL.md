@@ -38,6 +38,12 @@ For backend grounding, inspect `praxis-metadata-starter` filter DTO and resource
 
 ## Filter Contract Rules
 
+Check explicit locks on the first query and when only the locks change.
+A projection may repeat a bound value. Block expressions that supply or
+override a locked value, including through aliases. Check for positional
+range semantics before accepting an IN list, even if its wire type is an
+array. Verify collection, statistics and export together.
+
 Trace the first request as well as reload and recovery in
 `praxis-table.query-integrity.spec.ts`. Preserve the original criteria while
 waiting for Core's execution schema. A response field, a control or an editing

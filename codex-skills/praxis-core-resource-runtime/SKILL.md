@@ -68,6 +68,12 @@ must include every active predicate or a blocking diagnostic. Verify a partial
 schema, explicit FILTER veto, revalidation with ETag and a changed enterprise
 context in the service and dimension-field-key suites.
 
+For execution, check the original request paths through references and composed
+schemas. A sibling definition cannot remove a FILTER prohibition. Reject an
+indivisible object or array carrying a prohibited descendant. Check separately
+addressable custom fields by path. Cover both denial and an unaffected sibling
+in `schema-normalization-kernel.spec.ts`.
+
 Use canonical metadata as the source:
 
 - `/schemas/filtered`: structural request/response schema, field metadata, `x-ui`, option-source metadata, operation-specific schema shape
