@@ -80,6 +80,13 @@ structural criteria, and that an unverified scope issues no aggregate request.
 On the consuming route, verify that toggling a card preserves other active
 criteria and that the KPI band, scope filters and table render in that order.
 
+For a compact pair, inspect the installed `praxis-kpi-band.component.ts`.
+The narrow two-column layout requires exactly two configured cards,
+`kpiBand.columns: 2` and `kpiBand.gap: 'sm'`. Verify the band in its actual
+container from 20.5rem through 600px and just below the lower bound. Check
+that labels and values fit at increased text size and that the ordinary
+single-column layout remains available for narrower containers.
+
 ## Open Mode Rules
 
 - Resolve mode with precedence: action metadata, CRUD defaults, global CRUD defaults, then route fallback.
