@@ -184,6 +184,30 @@ drawer, and explicit view/edit actions still opening their intended surfaces.
 Use the actually adopted SDK: a newer source checkout does not prove that an
 older public package implements the same opening policy.
 
+Consume Table's explicit selection snapshot for selection-bound targets. An empty
+`selectedRows` or `rows` snapshot clears the target, including when a row click
+follows deselection. Expire click-only context when a result set is replaced.
+Retain intentional selection across pages as Table admits it. A record detail
+requires its valid visible record, and an item command requires an unambiguous
+single target. An explicit bulk target list must agree with the distinct canonical
+IDs in the current selection and scope.
+
+Check the same targets, current capability and resource/enterprise context again
+after async discovery, drawer or dialog preparation, and before dispatching a
+selection-bound operation. A page change in the same confirmed query may retain
+the selection. A filter or context replacement, revocation or superseded response
+must leave obsolete targets unusable. Protect the established focus-return path
+when opening and closing detail, including after a page or size change.
+
+In `praxis-crud.component.spec.ts` and `praxis-crud-filter-execution.spec.ts`, cover
+explicit empty selection followed by row click, disjoint pages, multiple records
+for an item command, and an old request or capability result arriving after a new
+scope, failure or retry. Mount the real Table/CRUD wiring and check the consumer's
+action targets, detail status and event order. Use the packaged browser fixture for
+actual focus and control behavior. Mocked discovery and transport establish UI and
+orchestration behavior. Validate authorization and effects separately with the
+governed backend when the task calls for that evidence.
+
 For remote read-only analytical or inquiry resources wired through `<praxis-crud>`
 or `<praxis-resource-page>` with `resourcePath`, keep `interactionMode: 'interactive'`
 with `selection.enabled: false` (and `openOnRowClick` / `360°` drawer enabled as

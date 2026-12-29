@@ -146,6 +146,9 @@ is not proof of that round-trip. Use `praxis-config-runtime-persistence` for rem
 
 - Toolbar, row, and bulk actions must resolve from declared table config, global action catalog, resource actions, record surfaces, capabilities, and `_links`.
 - Toolbar disabled explanations must materialize existing denied availability from runtime CRUD operations, discovered actions or surfaces through Core resourceDiscovery translations. An available surface does not override a denied operation. Preserve selection-only guidance when no denial exists, host locale/translation overrides, unknown-code fallback and fail-closed dispatch; do not infer permission from a configured tooltip or enable an action merely to demonstrate it. Validate the session-required path separately from authenticated open/cancel/save.
+- For selection-dependent actions, audit `table-selection-availability.ts` together with the Table and toolbar consumers. Use the same pure decision for toolbar, floating actions, overflow/menu children, keyboard shortcuts and dispatch. Intersect authored `minSelections` and `maxSelections` or target cardinality with published workflow selection and bulk limits. Honor disabled parents, visibility rules, capability vetoes, and pending query or discovery. Leave collection commands with an independent target usable under their own policy.
+- Render a localized reason before invocation, including for keyboard and assistive use. Keep rendering free of alerts, callbacks and side effects. Recheck the live action, its parent, the selection revision and target scope after menu closure, confirmation or other async preparation. A stale intent needs a new invocation. Authorization and domain eligibility remain server decisions.
+- Mount a bulk action with minimum two and maximum three. At zero, one and four, inspect the explained disabled state and assert no dispatch. At two and three, assert one event per activation with exactly the selected identities. Exercise toolbar and floating controls on the same case, plus keyboard, menu and a delayed confirmation or close callback with changed selection or permission. Controlled transport proves dispatch behavior. Backend authorization needs its own evidence.
 - For global actions, use `GLOBAL_ACTION_CATALOG`, `PRAXIS_GLOBAL_ACTION_CATALOG`, validation helpers, and effect preservation; do not write one-off action payloads.
 - For row actions that open declared record surfaces, preserve the canonical `recordSurface.id`; do not overwrite it with a row action id.
 - For CRUD actions, respect `crudContext`, `resourcePath`, `idField`, open mode, and canonical CRUD integration editor behavior.
@@ -159,6 +162,7 @@ Do not route user intent by local keywords. The AI or backend contract chooses t
 - Host/backend contract: validate against `dynamic-filter-payload-contract.md` and a focal host/E2E when payload shape changes.
 - Filter drawer adapter: include `filter-drawer-adapter/public-api.ts` and adapter specs.
 - Toolbar/row/bulk/global actions: `table-global-action-adapter.spec.ts`, toolbar editor specs, config editor integration, and AI operation specs when assistant behavior changes.
+- Selection action availability and late dispatch: `praxis-table-toolbar.spec.ts` and the mounted cases in `praxis-table.query-integrity.spec.ts`.
 - CRUD action integration: `crud-integration-editor` plus config editor integration specs.
 - Browser-visible filter/action UX: relevant Playwrights such as `funcionarios-inline-filters`, filter demo interactions, table connections, or surface-open demos.
 
