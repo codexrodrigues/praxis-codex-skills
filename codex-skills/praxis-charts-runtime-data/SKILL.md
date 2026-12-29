@@ -113,8 +113,8 @@ missing.
 
 ## Shell Appearance Integration
 
-Inspect `praxis-chart.component.ts` and `praxis-micro-visualization.component.ts`
-when charts lose contrast inside a widget shell. Inherit shell foreground when no
+Inspect `praxis-chart.component.ts` for charts and Core's `PraxisMicroVizHostComponent`
+for micro visualizations when a widget loses contrast. Inherit shell foreground when no
 explicit chart override is authored; retain deliberate chart configuration. The
 accessible-data table has an opaque surface and must pair its own foreground with
 that surface instead of inheriting light text onto white.
@@ -127,12 +127,25 @@ is runtime presentation, not a new governed analytics metric or chart catalog.
 
 ## Presentation Microvisualizations
 
-For `<praxis-micro-visualization>`, inspect
-`projects/praxis-charts/src/lib/components/praxis-micro-visualization/praxis-micro-visualization.component.ts`
-and its spec, plus `@praxisui/core/micro-visualization` (`PraxisMicroVisualizationComponent` and the Core presentation model). This path
+Charts re-exports `PraxisMicroVisualizationComponent` from `@praxisui/core/micro-visualization`.
+Follow `<praxis-micro-visualization>` to the renderer in
+`projects/praxis-core/src/lib/components/micro-visualization/praxis-micro-viz-host.component.ts`.
+Check its spec and the Charts integration spec. This path
 consumes `PraxisPresentationVisualizationConfig`; it does not need ECharts or a
 new `x-ui.chart` document (do not revive removed HTML string renderers). Use `praxis-core-runtime-contracts` for the canonical
 distribution validity and denominator policy. Do not add consumer repair logic.
+
+For negative deltas, trace `--prx-micro-tone-danger-text` on the rendered element.
+Table's `src/lib/styles/_micro-visualization-cell.scss` applies Core's
+`theming/_micro-visualization.scss` mixin in each cell. It sets the text token
+from `--prx-micro-tone-danger`, which reads `--alert` before `--md-sys-color-error`
+and `--destructive`. A root text override alone is shadowed inside the cell.
+Define an accessible `--alert` in each host theme and map both danger tokens
+to it for standalone indicators. Preserve explicit tones and avoid selectors
+targeting internal delta classes. The badge background blends 11% of
+`currentColor` over its surface. Check the composited contrast of small text
+(at least 4.5:1) in light, dark and high-contrast themes and keep the browser
+accessibility checks enabled.
 
 For `stackedBar` outside table cells, opt into the complete category legend with
 `legend: true` and optional `title`. Preserve all categories, including zero

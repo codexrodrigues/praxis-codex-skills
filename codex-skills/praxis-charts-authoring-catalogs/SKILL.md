@@ -26,7 +26,7 @@ Pair it with:
 
 Do not invent one endpoint or DTO that duplicates all metadata. Materialize the catalog from complementary owners:
 
-1. `/schemas/catalog` enumerates documentary/discovery candidates and canonical operation/schema references. It is not the field schema source of truth.
+1. `GET /schemas/catalog/resources` supplies the lightweight resource index for chart authoring. `/schemas/catalog` supplies the full documentary catalog and operation/schema references.
 2. `/schemas/filtered` resolves operation-specific structure, property metadata, labels, types, `x-ui`, option sources, and schema identity.
 3. `GET /{resource}/capabilities` proves collection availability and stats operations. Its `stats.fields[]` is the public projection of `StatsFieldRegistry` and owns field eligibility and allowed metrics.
 4. `x-ui.analytics.projections[]`, when published, provides governed recommended intents, bindings, defaults, presentation families, and interactions. It does not override capability eligibility.
@@ -62,13 +62,14 @@ Repository search is required. A polished demo array is evidence of local duplic
 
 ## Resource Discovery
 
-- Enumerate candidate resources from `/schemas/catalog`; group endpoints by canonical `resourceKey` and require unambiguous catalog evidence for the collection capabilities href and published stats operations. Do not maintain a host switch or path list. Distinguish the collection `/{resource}/capabilities` href from its complementary `/{resource}/stats/capabilities` endpoint before testing ambiguity. Their coexistence is valid, while two distinct collection-capability hrefs remain ambiguous. Reuse the canonical resolver and test both cases; do not weaken discovery or substitute a fixed resource array.
+- Follow `PraxisChartConfigEditorContextResolverService` through Core's `ResourceDiscoveryService.getResourceCatalog()`. Core falls back to `getSchemaCatalog()` for an unsupported index (HTTP 404/405). The resolver also uses the full catalog when the discovery client lacks the index method. Never retry authorization failures through a different catalog.
+- Group `endpoints[]` by canonical `resourceKey` and require unambiguous evidence for the collection capabilities href and published stats operations. Distinguish `GET /{resource}/capabilities` from the complementary `/{resource}/stats/capabilities` endpoint. Their coexistence is valid, while two distinct collection-capability hrefs remain ambiguous. Test both cases in the resolver and avoid host-specific resource lists.
 - Normalize resource identity separately from execution: stable `resourceKey`/operation identity for governance, canonical `resourcePath` for requests, and localized label for presentation.
 - Keep discovery lazy: load the catalog to enumerate candidates, then fetch collection capabilities only for the selected resource through the exact capabilities href published by that catalog projection. Do not rebuild the href from a resource label/key or infer stats support by trial requests.
 - Accept a selected `resourceKey` as semantic identity when reopening, but normalize the persisted `chartDocument.source.resource` to the selected candidate's canonical operational path before runtime execution. Never concatenate a `resourceKey` as though it were an HTTP path.
 - Offer only operations whose canonical capability is true: `statsGroupBy`, `statsTimeSeries`, `statsDistribution`, `statsComparison`, `statsHierarchy`, and/or `statsFlow`. Map these exact operation identities to `group-by`, `timeseries`, `distribution`, `comparison`, `hierarchy`, and `flow`; do not accept aliases or infer support from field names.
 - Require strict root-relative operational paths and exact catalog/capability parity. Reject absolute, protocol-relative, or relative paths, and fail closed when the capability href resolves to a different resource path than the catalog entry. Normalizing a trailing slash is acceptable; synthesizing a leading slash or rebuilding identity from a label/key is not.
-- Deduplicate only concurrent in-flight catalog/capability reads. Bound reads by the owner's effective deadlines (currently 30 seconds for the catalog and 10 seconds for selected-resource capabilities), evict the request on completion or failure, allow a later resolution to retry, and reject stale async results when the selection changes. Do not retain settled permission-sensitive discovery projections until the canonical backend/client contract publishes an explicit authorization-context epoch or equivalent tenant/principal/profile cache scope. Do not pretend `/schemas/catalog` or capabilities inherit `/schemas/filtered` ETag/hash semantics.
+- The chart resolver shares only concurrent reads. Release pending requests on completion or failure, enforce its deadlines (30 seconds for the catalog and 10 seconds for selected-resource capabilities), and discard stale results after selection changes. Keep settled permission-sensitive projections out of the resolver. Core owns the short-lived resource index and capability caches (currently 30 seconds) and invalidates them on runtime context changes. Keep `/schemas/filtered` ETag/hash rules separate.
 - Treat forbidden, unavailable, empty, stale, and network-error states distinctly. Never fall back to an arbitrary URL input for governed remote authoring.
 
 ## Stats Field Materialization
@@ -192,7 +193,8 @@ Prove at least:
 - denied/empty path: no capabilities, no eligible fields, unavailable target, no-match search, and network failure remain distinct and fail closed;
 - target path: action-specific widget/port/state/surface/route candidates and mapping compatibility update when composition changes;
 - persistence path: `chartDocument/queryContext` persist, transient catalogs and diagnostics do not;
-- discovery concurrency path: concurrent resolutions share only the in-flight read, the 10-second timeout releases a stalled read, completion/failure evicts it, and a later resolution performs a fresh permission-sensitive request;
+- discovery concurrency path: verify resolver cleanup after success, failure and timeout. Prove Core reuses valid snapshots and fetches again after expiry or context invalidation.
+- In a fresh browser context, observe discovery before navigation because Studio can populate the cache before the editor opens. Check the successful index response for the expected resource keys, methods and paths. Verify the editor exposes the eligible choices and saves and reopens them without requiring a second GET on a cache hit.
 - operational path: only strict root-relative catalog/capability paths are accepted, trailing-slash normalization preserves identity, and absolute/protocol-relative/relative or parity-drift inputs fail closed;
 - identity path: an existing semantic resource key reopens against the catalog and is normalized to the canonical operational resource path before save/runtime;
 - distribution path: terms and histogram candidates, metrics, bucket options, and fieldless count semantics remain mode/capability-gated;
