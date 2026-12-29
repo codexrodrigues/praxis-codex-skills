@@ -39,15 +39,42 @@ Inspect `@praxisui/core` collection export models/services and global action pay
 - Treat `selectedRecordsContext` as governed read-only grounding for analysis of the current selection. Questions to understand, summarize, compare, inspect, rank, or explain selected records should answer with `info` grounded in sanitized `sampleRows`; do not convert them into `componentEditPlan`, `table.filter.apply`, export, row action, navigation, or backend mutation unless the user explicitly asks to apply/configure/create/open/export.
 - When a request explicitly asks to turn selected records into filters, use declared `selectedRecordsContext.filterCandidates` as the canonical bridge to advanced filters; prefer candidate labels and criteria over re-inferring values from prose, selected ids, sample rows, or visible cell text. If the shared property is ambiguous, ask a concise clarification grounded in filter-field labels or export scopes.
 - When selected records also expose `recordSurfaces`, requests to open, consult, view, navigate to, or inspect a related surface should ground on the declared surface ids before considering selection-derived filters.
-- Bulk actions are disabled when no rows are selected unless a governed action says otherwise.
-- Reconcile selection after data refresh by stable row identity, not visual index.
+- Keep selection-dependent bulk actions disabled when the selection is empty. A governed collection action with an independent target follows its own published policy.
 - On remote pagination, clear non-persistent selection through the existing selection event before requesting the new page when both `persistSelection` and `persistOnDataUpdate` are off. Do not retain obsolete detail context until the response in that policy.
 - Preserve both opt-in policies during loading: `persistSelection` may retain rows across pages; `persistOnDataUpdate` must reconcile against returned row identities. Cover the event-before-request order and avoid a duplicate clear on completion. Do not generalize pagination timing to every refresh/filter/sort without auditing those lifecycles.
 - For related resource or surface actions, separate row-selection transport from authorization. Availability comes from capabilities, surfaces, actions, or `_links`.
 
-Selection and filter announcements use semantic record/point identity and
-current governed state. Preserve focus across CRUD overlays and data refresh;
-do not rebuild selection from rendered row indexes.
+Derive the header state and page toggle from the intersection of valid selection
+and selectable identities on the effective logical page. Read the client page
+from the local filter/sort/pagination pipeline or the accepted remote page. A
+virtual viewport can render only part of that page. Empty or ineligible pages
+have an inactive, unchecked header. An empty intersection is unchecked, a proper
+nonempty intersection is mixed and a full nonempty intersection is checked. The
+header adds missing page identities or removes the checked page while preserving
+other pages. Use the distinct global clear control, count total and page selection
+separately, and emit one `selectionChange` per effective selection change.
+Base selection and filter announcements on semantic record or point identity and
+the current governed state. Preserve focus across CRUD overlays and data refresh.
+
+Reconcile selection after data refresh by matching recreated rows through stable
+canonical resource identities. Include numeric zero and the canonical wire
+representation where the resource uses a composite key. Exclude visual indexes
+and rendered row positions from reconciliation.
+Exclude missing or ambiguous keys and count each valid identity once. Preserve
+off-page targets within the same confirmed query. Invalidate candidates when the
+resource, enterprise context, identity field, admitted criteria or authorization
+changes. Remove confirmed deletions and keep selection-dependent operations blocked
+while the query or targets are unresolved. Reject responses from a superseded
+scope so a late page or retry cannot restore obsolete targets.
+
+Mount Table with real controls, in local mode and with gated remote responses.
+Select IDs 1–10 then page to 11–20. Expect an unchecked header, zero selected on
+the page and ten in total. Toggle the second page in and out and assert exact IDs
+and the 10 → 20 → 10 sequence. Select one on the first page plus ten on the second.
+Remove the second page, return to a mixed header and clear the remaining one with
+the global command. Include empty/short pages, ineligible rows, local refresh,
+identifier collisions across scopes and failed or superseded reads. Compare
+counts, accessibility states while paginating and the emitted snapshots.
 
 ## BASIC Uniform Bulk Workflow
 
@@ -139,6 +166,8 @@ query-integrity and runtime-operations suites.
 - Resolve `auto` through Core's `resolvePraxisExportScope` using the same selection and predicates as the provider. Selection wins. Empty nested inputs keep the current page. False and zero are effective predicates. Compare loaded rows, metadata and the outgoing HTTP scope.
 - Honor declared formats and scopes: `selected`, `filtered`, `currentPage`, `all`, and `auto`.
 - `selected` scope must come from selected row state or selected ids; `filtered` scope must come from effective filters/query context; `currentPage` from the current paged data.
+- When explicit `selected` export lacks valid targets, block the request. When targets or policy are pending or obsolete, keep export suspended until a current authorized result is available. Keep the accessible command description consistent with the effective scope and preserve field-use vetoes for `FILTER` and `EXPORT`.
+- In the disjoint-page fixture, compare the exact keys in the synthetic `auto` CSV with the selected keys and the distinct `currentPage` keys. Compare `selected` and `filtered` provider requests before dispatch. Release delayed responses after a filter or context change and assert they cannot restore selection, widen export or emit an obsolete download. Record mounted components with controlled transport, packaged browser proof and authorized backend evidence independently.
 - Do not add direct CSV/PDF/XLS generation in a host or table branch when core collection export already owns the operation.
 - Treat host-declared export config as a contract. If host export config changes, reconcile persisted table config accordingly.
 
@@ -158,6 +187,7 @@ Only real gaps justify new public contracts. Otherwise fix materialization or co
 Use focused proof:
 
 - `praxis-table.events.spec.ts`
+- `praxis-table.query-integrity.spec.ts` and `praxis-table.remote-regression.spec.ts` for page selection, export scopes and stale responses.
 - selection, floating bulk, row action, or toolbar specs.
 - `table-global-action-adapter.spec.ts`
 - export/runtime operation specs and AI operation specs when assistant behavior changes.
