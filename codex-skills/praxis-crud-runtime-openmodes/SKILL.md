@@ -259,6 +259,23 @@ when identity switching changes runtime behavior; a stub spec or a dispatched
 browser event cannot prove consumer adoption. Inspect the installed package and
 integrated source before promising this lifecycle in an older published version.
 
+## Selection And Final Proposal
+
+Delay ITEM discovery, workflow and ETag reads during a toolbar edit. Clear
+or replace the selection before resolving each wait. Check both activation
+and opening including fallback. A stable edit opens once. Keep a direct row
+gesture independent of selection.
+
+Mount both bulk dialogs through CRUD in `praxis-crud-filter-execution.spec.ts`.
+After READY, change capability, query, context or selection. Verify the
+accessible reason and zero confirm calls including keyboard and direct dispatch.
+A valid double click sends once. Preserve custody and observation after dispatch.
+Re-evaluate A alone from A+B and close each dialog through the real result path.
+Reconcile against the final proposal. Use per-item CONFIRMED or UNCHANGED
+evidence for partial results. Check incomplete pages, resumption, cancellation
+and a new C selected after submission. Never infer success for B from a total
+of one, or discard C on refresh.
+
 ## Bulk Cancellation And Observation
 
 Inspect both `praxis-bulk-operation-dialog.component.ts` and

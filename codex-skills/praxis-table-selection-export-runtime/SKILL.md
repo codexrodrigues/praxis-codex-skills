@@ -1,6 +1,6 @@
 ---
 name: praxis-table-selection-export-runtime
-description: Use when Codex must implement, audit, or debug @praxisui/table selection and export operations: rowClick, selectionChange, selected rows/ids context, bulk actions, export formats/scopes, PraxisCollectionExportService, filtered/currentPage/selected/all scopes, collection capabilities, toolbar export UI, or AI selected-record context.
+description: "Use when Codex must implement, audit, or debug @praxisui/table selection and export operations: rowClick, selectionChange, selected rows/ids context, bulk actions, export formats/scopes, PraxisCollectionExportService, filtered/currentPage/selected/all scopes, collection capabilities, toolbar export UI, or AI selected-record context."
 ---
 
 # Praxis Table Selection Export Runtime
@@ -75,6 +75,17 @@ Remove the second page, return to a mixed header and clear the remaining one wit
 the global command. Include empty/short pages, ineligible rows, local refresh,
 identifier collisions across scopes and failed or superseded reads. Compare
 counts, accessibility states while paginating and the emitted snapshots.
+
+For a persistent local selection, move one selected record out of an unchanged
+filter on refresh. Compare the complete filtered set with the selected IDs,
+detail, event, request and in-memory CSV. Check key uniqueness across the full
+local source even when a duplicate is outside the filter. Keep valid off-page IDs. An in-flight
+automatic export must not widen after selection loss. A new request without
+selection follows the normal scope rules. Change only `crudContext.idField`
+from a unique key to a duplicate key and back. Mount with and without a prior
+selection and test the header, both rows and dispatch. Never restore old choices.
+A related Quick View mutation may refresh the view. Only a confirmed deletion
+in the same resource and context can remove the matching ID directly.
 
 ## BASIC Uniform Bulk Workflow
 
