@@ -812,10 +812,10 @@
         "praxis-charts-ai-handler-contracts",
         "praxis-angular-agents-governance"
       ],
-      "skillMdSha256": "4A83E5CB362C991846ECB0DAE144124B5407B91242E7B2CB3C6620CF33EF086C",
-      "treeSha256": "4A7290DF249FC0DAA183FE6030AC6E9060ED2C0FE097EC8D095CF01A7BA72152",
-      "sha256": "5532f2485dcedf3bfee64389a3b03378fd92c6eadd7b056b49e3f9cb0abca7ba",
-      "bytes": 20567
+      "skillMdSha256": "459F5663C99ACF9C9290079F15F3A8F2BFEB82B0A21ED8D5B269E14993449ABC",
+      "treeSha256": "04D71606D76C774A32347ED3219370F6C1A8E56C3D33DD801C061F2163F9273C",
+      "sha256": "459f5663c99acf9c9290079f15f3a8f2bfeb82b0a21ed8d5b269e14993449abc",
+      "bytes": 22777
     },
     {
       "name": "praxis-component-minimums",
@@ -2561,10 +2561,10 @@
         "praxis-charts-echarts-engine-boundary",
         "praxis-angular-agents-governance"
       ],
-      "skillMdSha256": "278B8DD700EA6BBE0080467DAD8B663BB96A2FFDC577FB4C0E82CBA9180C1AF9",
-      "treeSha256": "D7DF41D16A97E8B8136CE0E2480E2827670AB8A305CD9BC290AE3CB6E4A32794",
-      "sha256": "ef0fbe5cf6f5eea03ab5580be2a28aa0bceafaba1ea2d3357964e1488ec6f241",
-      "bytes": 25787
+      "skillMdSha256": "E0427FC66EA84115513E3D00FD77CAAB440A5B4125D6D569F9538DAC47918AB3",
+      "treeSha256": "F83A6B3D9523D48E7E265DA3933E97D28883AA5F312396680121F5FF3CCB9F73",
+      "sha256": "e0427fc66ea84115513e3d00fd77caab440a5b4125d6d569f9538dac47918ab3",
+      "bytes": 26473
     },
     {
       "name": "praxis-charts-ai-handler-contracts",
