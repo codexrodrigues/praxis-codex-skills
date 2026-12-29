@@ -238,6 +238,14 @@ and orders dependencies and does not supply this data channel.
   verification, executable admission and coordinated migration are separate
   downstream gates. Engine tests do not prove host rollout, UI or database paths.
 
+## Wave 3 Modular RuleSet SPI & Hibernate-Safe Fact Serialization (`PLAT-EVO-L`)
+
+On `praxis-rules-engine:0.1.0-beta.27` paired with `praxis-config-starter:0.1.0-rc.267`, avoid bespoke host classpath scanners, monolithic central rule registries, and hand-rolled entity reflection serializers:
+
+- **Modular RuleSet Contribution (`RuleSetBundleContributor` & `RuleSetBundleAssembler`):** Contribute domain `RuleSetRegistration`s, `RuleBindingExecutor`s, error catalogs, and `RuleSetDidacticMetadata` via `RuleSetBundleContributor` beans. `RuleSetBundleAssembler` composes contributors deterministically, rejects duplicate `contributorId`, `ruleSetKey`, `implementationKey`, and `errorCode` fail-closed, and propagates `RuleSetDidacticMetadata` into `GovernedRulesStudioAuthoringCatalogService` and `/schemas/domain` without overwriting explicit host descriptors.
+- **Hibernate-Safe Fact Serialization (`SafeEntityFactSerializer` & `UninitializedProxyPredicate`):** Use `SafeEntityFactSerializer` (pure Java, zero Hibernate/Spring dependency in `praxis-rules-engine`) with `UninitializedProxyPredicate` (auto-wired to `Hibernate::isInitialized` under `@ConditionalOnClass` in `praxis-config-starter`), ignoring synthetic/static/transient/bytecode-proxy infrastructure fields, requiring `proxyIdentifierExtractor` fail-closed when `UninitializedProxyStrategy.ID_STUB` is selected, and enforcing deterministic `Set` ordering under `CollectionLimitPolicy.TRUNCATE`.
+- **Multi-`RuleBindingExecutorRegistry` Auto-Configuration (`praxis-config-starter:0.1.0-rc.267`):** `GovernedRulesStudioAutoConfiguration` and `DomainRuleSnapshotAutoConfiguration` inspect `executorRegistryProvider.orderedStream().toList()` so multi-domain hosts with 2+ `@Qualifier`-scoped `RuleBindingExecutorRegistry` beans start cleanly with zero workaround `AssembledRuleSetBundle` beans, merging contributed executors across explicit registries and failing closed on collisions.
+
 ## Gates
 
 Define completion criteria and select tests from the changed semantic contract,

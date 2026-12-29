@@ -694,3 +694,8 @@ alone or promote least-privilege column grants to table-wide writes. Bind the
 catalogue observation to the exact database/role and follow with real SESSION/HTTP
 proof; SQL permission evidence alone does not certify authentication or browser
 policy. Keep credentials and private connection settings out of logs/reports.
+
+## Wave 3 Canonical Edge Security & Runtime Discovery (`PLAT-EVO-M`, `praxis-config-starter:0.1.0-rc.267`)
+
+- Reuse `org.praxisplatform.config.security.*` from `praxis-config-starter:0.1.0-rc.267` (`TrustedProxyPolicy`, `ConfigOriginRestrictionFilter`, `SpaCsrfCookieSupport`, and canonical `SpaCsrfTokenRequestHandler`) instead of maintaining host-local duplicates. Disable duplicate servlet-container registration (`FilterRegistrationBean<ConfigOriginRestrictionFilter>.setEnabled(false)`) when the filter runs inside Spring Security, preserve `OfficialBrowserOrigins`, keep `app.security.*` precedence with `praxis.config.security.*` fallback where compatibility is needed, and retain `/auth/` `X-XSRF-TOKEN` + `Cache-Control: no-store` emission and fail-closed `prod` invariants.
+- Place `GET`/`HEAD /api/praxis/runtime/discovery` under `.authenticated()` **before** `if (readOpen)` with a dedicated entry-point matcher returning `401`/`403` + `Cache-Control: no-store` for unauthenticated/denied callers. Verify `200` + strong `ETag`, `If-None-Match` -> `304`, and server-bound `QuickstartAiPrincipalContextResolver` precedence over forged `X-Tenant-ID`/`X-User-ID`/`X-Env` headers (e.g., `RuntimeDiscoveryQuickstartMockMvcTest`).
