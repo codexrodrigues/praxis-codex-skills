@@ -69,6 +69,15 @@ panel covers it. A change to `aria-selected` alone must fail the test.
   Inspect the accessibility tree for the tab–panel relationship and duplicate
   controls. Inactive panels may stay mounted but must receive no focus,
   pointer actions or shortcuts and expose no content to assistive technology.
+- In an isolated fixture, start with a panel saved as collapsed. Open it
+  fullscreen by keyboard, press Escape and check that the opener or its
+  equivalent has visible focus inside the viewport. Tab to the selected tab.
+  Use arrow keys to switch away and back. Verify the destination tab is visible,
+  selected and focused inside the viewport. Fail if focus lands on
+  `document.body` or the next Tab cannot advance. Check that navigation writes
+  neither the transient selection nor a change to the saved preference.
+  Reopen the page and verify the collapsed state returns. Keep production
+  checks read-only.
 
 For a ScopeBar with projected inline filters, test the composed surface.
 
