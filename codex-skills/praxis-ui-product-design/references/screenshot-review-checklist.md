@@ -28,6 +28,24 @@ identity versus link categories, and clipping at the toolbar/control strip.
 Check native scroll as well as transform and focused-element bounds. A screenshot
 cannot prove event ordering, focus restoration, delivery or human comprehension.
 
+When a journey promises to restore the reading position, test keyboard and
+pointer separately at fixed viewport, zoom and density.
+
+- Track the same item and its command by stable identity across remounts.
+  Record their viewport bounds, active element and scroll offsets of the page
+  and owning panels before preparing the interaction, immediately before
+  activation, on return and once layout and scrolling settle.
+- Separate scrolling needed to reveal the command from automation that moves
+  an already visible target. If a locator appears to scroll, repeat its
+  preparation without activating. In a fresh run, press Enter with the command
+  already focused or click directly at its visible center after confirming the
+  hit target. Never refocus or scroll the page to correct the result.
+- Verify selection, open detail, scope (such as the year of a timeline event)
+  and visible focus independently of position. Report preparation movement and
+  return displacement separately, using the pre-activation bounds for the latter.
+  Check for reflow and scroll limits before attributing a difference to
+  restoration. Apply only the tolerance defined for that journey.
+
 For a ScopeBar with projected inline filters, test the composed surface.
 
 - At a fixed viewport and density, measure bar height and control bounds with
