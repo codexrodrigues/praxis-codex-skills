@@ -113,6 +113,12 @@ single-column layout remains available for narrower containers.
   with `effects: []`. The host still evaluates policy and must not treat a
   matching profile as authorization.
 
+## Command origin during confirmation
+
+- Retain the entry handler throughout discovery and confirmation. A toolbar can carry `row`, `selectedRow` and `selectedRows` together, a `rows` list or an implicit selection. Its button still owns the command. Test with and without a same-named bulk action, and preserve explicit empty lists, direct row gestures and a valid buttonless `onAction`.
+- Change the live group, item, executor (global action or effects), target, link, method or preconditions while a real dialog is open. Assert zero requests and success effects on expiry. For a valid direct row command, changing selection alone must leave the original target intact. Inspect the actual request and reconciliation after success.
+- After dispatch for key 1, select key 2 and recycle the original object. Compare a detached reference, a distinct replacement ID and a duplicate key 2 in refreshed data. The unique selection survives. Assert the collision is discarded only at ambiguous refresh, with a matching no-delete control.
+
 ## Duplicate Draft And Seeded Create
 
 Inspect `tryHandleCanonicalDuplicateDraftAction`, the launcher input mapping,
