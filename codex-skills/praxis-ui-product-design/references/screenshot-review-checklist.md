@@ -46,6 +46,30 @@ pointer separately at fixed viewport, zoom and density.
   Check for reflow and scroll limits before attributing a difference to
   restoration. Apply only the tolerance defined for that journey.
 
+For Page Builder shell tabs, prove which panel receives interaction. A mounted
+widget can have a nonempty rectangle and pass a visibility check while another
+panel covers it. A change to `aria-selected` alone must fail the test.
+
+- Derive each expected panel from the declared `slotGroup` and `targetWidgetKey`.
+  Exercise two independent groups in the real Page Builder. Switch each in
+  both directions and verify the other keeps its selection and content. Check
+  initial render, immediately after activation and after saved device layouts
+  settle. Expect one foreground panel per group with eligible options and
+  none when no option is eligible.
+- Match the selected tab to the panel title, content or empty state and
+  commands. At safe points inside the visible, unclipped region, including
+  the center of an enabled command, check the top hit and stack with
+  `elementFromPoint` and `elementsFromPoint` or equivalent. Allow legitimate
+  descendants and account for intentional overlays. Verify a panel-specific
+  read action by its effect with an unforced pointer click and with Enter on
+  the focused command where supported. Never click through an obstruction.
+- Traverse from the section heading through the next logical block with Tab
+  and back with Shift+Tab. Exercise the tablist's arrow keys. Record which
+  panel or tablist owns each stop and verify visible, unobstructed focus.
+  Inspect the accessibility tree for the tab–panel relationship and duplicate
+  controls. Inactive panels may stay mounted but must receive no focus,
+  pointer actions or shortcuts and expose no content to assistive technology.
+
 For a ScopeBar with projected inline filters, test the composed surface.
 
 - At a fixed viewport and density, measure bar height and control bounds with
