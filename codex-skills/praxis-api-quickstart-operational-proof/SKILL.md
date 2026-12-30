@@ -155,10 +155,11 @@ not live Render cold recovery, HTTPS or Hero. Historical private-GAV receipts
 remain bound to their original sources/bytes; an unpublished candidate needs its
 own reviewed custody and cannot count as public adoption.
 
-Inspect the existing governance reader pool before relaxing operational deadlines.
-`DataSourceConfig.governanceReaderConfig` retains one validated ordinary idle
-connection per replica. Hikari fail-fast closes its test connection when minimumIdle
-is zero; a later cold remote TLS connection can exceed the <=1s acquisition budget.
+Check `DataSourceConfig.governanceReaderConfig`, `application-prod.properties` and
+the effective deployment overrides. The detached governance reader has its own
+minimum (`BULK_GOVERNANCE_READER_POOL_MIN_IDLE`, default zero in prod) and copies
+the API pool's idle timeout, maximum lifetime and keepalive. A successful Hikari
+startup check can release its test connection when the minimum is zero.
 Keep the same API endpoint/role, read-only reader, bounded maximum capacity and
 acquisition/SQL budgets. Prove retained startup connectivity on Neon; mocked pool
 configuration alone is not recovery proof. HTTP recovery diagnostics project only
@@ -169,6 +170,16 @@ table read fails, inspect actual API/Config Hikari active/idle/waiting counters
 and the exact pool configuration before attributing it to reconciliation. The
 reference Render deployment exhausted an API pool of three connections with
 four to eight waiters; keep that negative separate from the capture timeout.
+Correlate the failing request, transaction and pool at the same UTC instant.
+Zero total connections with waiters points to acquisition without an available
+connection. Check connection establishment and idle eviction separately from
+saturation. Only attribute a cold start to database suspension with independent
+compute evidence. A positive minimum can cause periodic reconnections on lifetime
+expiry even with keepalive disabled. Preserve scale-to-zero where required and
+check for stale connections after suspension. Test the first real read after an
+idle interval and compare with a warm control. For option sources, exercise
+overlapping by-ID and filter reads with the original scope, expected identities
+and clean browser diagnostics. Preserve the policy lookup and all deadlines.
 Size finite pools through the existing host environment properties only after
 checking actual Neon endpoint/role limits, other clients and rolling replicas.
 Account for API, its detached governance reader and control plane together;

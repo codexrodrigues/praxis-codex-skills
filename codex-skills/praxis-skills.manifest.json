@@ -2775,10 +2775,10 @@
         "praxis-http-examples-llm-smoke",
         "praxis-java-autoconfiguration-starter-maintenance"
       ],
-      "skillMdSha256": "63639CA016B425D873C2A2BEE18437AE04C8A62D057FA81E4C130E4BACBF4B85",
-      "treeSha256": "372CCB5B94CA70BCAEEBD35FE3E0674300C0612C916463E6352AD66A58488F89",
-      "sha256": "63639ca016b425d873c2a2bee18437ae04c8a62d057fa81e4c130e4bacbf4b85",
-      "bytes": 207200
+      "skillMdSha256": "6AF0F44DE47865B7846BD140C6669CC6DB5737F61C04ED4EA814CE7C8B4ABA4F",
+      "treeSha256": "8B82036F059AE647D4733BA0E7DBAC1A0838CE1B70BBAA73B59F5B8101E30558",
+      "sha256": "6af0f44de47865b7846bd140c6669cc6db5737f61c04ed4ea814ce7c8b4aba4f",
+      "bytes": 208054
     },
     {
       "name": "praxis-api-quickstart-security-config",
