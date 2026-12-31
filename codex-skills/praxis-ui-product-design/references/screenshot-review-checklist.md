@@ -34,7 +34,11 @@ pointer separately at fixed viewport, zoom and density.
 - Track the same item and its command by stable identity across remounts.
   Record their viewport bounds, active element and scroll offsets of the page
   and owning panels before preparing the interaction, immediately before
-  activation, on return and once layout and scrolling settle.
+  activation, on first return, after the last relevant response and once
+  rendering and scrolling settle. Track layout and view preferences separately.
+  Use observable completion events and sample frames across the transition
+  to catch brief collapse, focus loss or jumps. Use timeouts only to diagnose
+  missing events.
 - Separate scrolling needed to reveal the command from automation that moves
   an already visible target. If a locator appears to scroll, repeat its
   preparation without activating. In a fresh run, press Enter with the command
@@ -45,6 +49,19 @@ pointer separately at fixed viewport, zoom and density.
   return displacement separately, using the pre-activation bounds for the latter.
   Check for reflow and scroll limits before attributing a difference to
   restoration. Apply only the tolerance defined for that journey.
+- In an isolated fixture, hold the returning panel's preference response
+  until the anchor has focus. Release it and verify uninterrupted visibility
+  and focus. Compare saved collapsed and expanded states. Repeat with the
+  preference arriving before focus and vary its order relative to layout.
+- In separate runs while the response is pending, Tab within or out of the
+  panel, scroll, change selection, close the panel, start another return or
+  switch context. A late response must respect the latest action without
+  reclaiming focus, undoing scroll or reviving stale content.
+- Verify restoration writes no layout or preference. Leave the journey and
+  re-enter normally to check the saved state. In the fixture, save an
+  unrelated edit and reopen to catch accidental persistence of temporary
+  state. Test explicit preference changes separately. Keep production
+  checks read-only and never intercept live responses.
 
 For Page Builder shell tabs, prove which panel receives interaction. A mounted
 widget can have a nonempty rectangle and pass a visibility check while another
