@@ -126,6 +126,28 @@ save-publish-reload evidence: the pure APIs do not activate that journey. Pair
 with `praxis-form-editor-document-roundtrip`, `praxis-table-authoring-settings`
 and `praxis-config-runtime-persistence` for native and server admission.
 
+## Temporary Widget Expansion
+
+For a deliberate return to an available card, the host chooses the destination
+and calls `updateWidgetShell(key, { collapsed: false }, { persistable: false })`.
+Page Builder delegates to Core. Inspect `applyWidgetCollapsedOverlay` in the
+consumed Core build and verify the rendered shell. A successful call alone
+cannot prove precedence. Core uses the explicit transient `collapsed` boolean
+first, then the personal preference, then the authored default. Preserve the
+override even if it matches the default or the preference arrives later.
+
+A user collapse or expand gesture ends that override and can save a preference.
+Never simulate the gesture to restore a card. On a retained page,
+check `resolveViewPrefsOwnerSignature` in the persistence controller. A change
+of preference owner clears temporary collapse even with storage disabled.
+Keep unrelated transient shell fields intact.
+
+Use `widgets/dynamic-widget-page-persistence.spec.ts` and a real Page Builder
+card outside a tab group. Test early and late preferences, a user toggle and
+an owner switch with the old response pending. Verify zero writes from the
+temporary change, the original authored collapse setting in a later title
+save and the saved preference on a fresh mount.
+
 ## Published Shell Presets
 
 `widgets/widget-shell-presets.ts` owns the single `BUILTIN_WIDGET_SHELL_PRESETS`
