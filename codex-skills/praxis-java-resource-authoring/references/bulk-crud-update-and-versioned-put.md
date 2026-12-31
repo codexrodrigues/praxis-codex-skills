@@ -95,3 +95,74 @@
    durable READY row; never execute from a stale
    capability snapshot. Follow Metadata `docs/spec/BULK-CRUD-OPERATIONS.md`
    and prove source/consumer discovery plus denial paths before adoption.
+
+## Opt-In Bulk Create, Four-Eyes Governance, And PII Redaction
+
+With `praxis-metadata-starter:8.0.0-rc.240` and `praxis-bulk-starter:0.1.0-rc.6`,
+governed batch creation and dual-approval workflows are opt-in and leave all
+existing bulk update controllers unchanged:
+
+- **Structural opt-in controllers:** Extend
+  `AbstractBulkCreateResourceController` or
+  `AbstractBulkCreateDuplicateDraftResourceController` to expose
+  `POST /bulk/create/evaluation` and `POST /bulk/create` (capability
+  `bulk-create`, `BulkMode.BULK_CREATE`,
+  `BulkResourceOperation.Role.CREATE_EVALUATION` /
+  `CREATE_CONFIRMATION`). Base classes `AbstractBulkResourceController` and
+  `AbstractBulkDuplicateDraftResourceController` expose zero create routes.
+  Auto-discovered bindings synthesize a default `BulkDomainCreateAdapter` when
+  the resource opts in (or use a custom `BulkDomainCreateAdapter<ID>` bean /
+  service implementation).
+- **Concrete override rule for `evaluationOperationId`:** Because
+  `BulkControllerOperationIds.evaluationId(...)` only infers `.evaluate`
+  automatically when the declaring class is `abstract`, any concrete subclass
+  overriding `confirmBulkCreate` (for example to set
+  `approvalPolicy = BulkApprovalPolicy.FOUR_EYES`) **must** declare an explicit
+  `evaluationOperationId = "<resourceKey>.bulk.create.evaluate"` on
+  `@BulkOperation`.
+- **Strict `READY` semantics & PostgreSQL-safe dry-run:** In v1 there is no
+  `PARTIALLY_READY` status; any `blockedCount > 0` keeps the proposal in
+  `BLOCKED` and persists zero `plan_json` until the caller fixes or removes
+  blocked items and re-evaluates. `BULK_CREATE` evaluation runs in a
+  `REQUIRES_NEW` transaction with `setReadOnly(false)` and `setRollbackOnly()`
+  (avoiding PostgreSQL SQLSTATE `25006`); implementations must never invoke
+  `service.create(...)`, database sequences (`nextval()`), or external side
+  effects during evaluation.
+- **Deterministic row IDs & created identities:** Keep
+  `praxis_bulk_proposal_item.target_wire_id NOT NULL` by using deterministic
+  synthetic `clientItemId` values (`row:<ordinal>`). Successful confirmation
+  records the newly persisted identity in
+  `praxis_bulk_execution_item.created_wire_id` (projected as
+  `BulkItemResult.createdId()`).
+- **`FOUR_EYES` dual approval & receipt authorization:** Under
+  `BulkApprovalPolicy.FOUR_EYES`, confirmation requires normalized
+  `approver != ownerActor` (whitespace-trimmed; fails closed on blank actors).
+  Policy checks continue to delegate to host 5-argument
+  `BulkAuthorizationGuard#checkReadAllowed` / `checkConfirmAllowed` overrides,
+  and `effectiveApprovalPolicy` is scoped strictly to matching `operationId` to
+  prevent cross-operation policy leaks. Both the proposal creator
+  (`proposal_actor`) and the confirming approver can read execution receipts and
+  item results within the same `tenantScope`, even after proposal retention
+  purge.
+- **TTLs, immediate plan purge, PII redaction & request limits:**
+  - `praxis.bulk.four-eyes-proposal-ttl` defaults to `PT24H` (overridable per
+    `operationId` via `praxis.bulk.operations.<operationId>.four-eyes-proposal-ttl`,
+    clamped by `BulkLimitsResolver.proposalTtl(...)`).
+  - Transient `shared_plan_json` and `plan_json` are purged immediately upon
+    completion, cancellation, or expiration (preserving active `QUEUED`,
+    `RUNNING`, and `CANCEL_REQUESTED` executions, updating parent
+    `praxis_bulk_proposal` before child `praxis_bulk_proposal_item` with
+    bounded `FOR UPDATE SKIP LOCKED` maintenance batches).
+  - `BulkIntentRedactor` scrubs PII and sensitive attributes from persisted
+    `redacted_intent_json`, `facts_json`, and `diagnostics_json` (including
+    formatted and unformatted identifiers, emails, phones, postal codes, birth
+    dates, compound camelCase/snake_case keys, and nested metadata maps/lists).
+  - Raise `maxRequestBytes` strictly per operation via
+    `praxis.bulk.operations.<operationId>.max-request-bytes` (for example
+    `1048576` for large create batches) — never raise the global default across
+    unrelated resources.
+- **Database migration (`V2`):** Apply
+  `db/bulk/migration/postgresql/V2__bulk_create_and_four_eyes.sql` (or the
+  sibling `h2/` script) before upgrading hosts where `praxis.bulk.flyway.enabled`
+  is `false`. It widens `CHECK (mode IN (..., 'BULK_CREATE'))` and adds nullable
+  `approval_policy` (with `CHECK`), `proposal_actor`, and `created_wire_id`.
