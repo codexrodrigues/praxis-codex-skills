@@ -1,6 +1,6 @@
 ---
 name: praxis-fields-inline-overlay-runtime
-description: Use when Codex must implement, audit, or consume @praxisui/dynamic-fields or praxis-dynamic-fields package inline filter controls and overlays: inline* controlTypes, praxis-filter promotion, inlineOverlay.applyMode auto/explicit, apply/cancel/clear actions, draft versus committed value, overlay/panel tokens, CDK layer issues, clearButton, inlineAutoSize, inline context tooltips, compact toolbar value shapes, and inline filter docs/catalogs.
+description: Use when Codex must implement, audit, or consume @praxisui/dynamic-fields or praxis-dynamic-fields package inline filter controls and overlays, including rich directory scrolling at high zoom, inline* controlTypes, praxis-filter promotion, inlineOverlay.applyMode auto/explicit, apply/cancel/clear actions, draft versus committed value, overlay/panel tokens, CDK layer issues, clearButton, inlineAutoSize, inline context tooltips, compact toolbar value shapes, and inline filter docs/catalogs.
 ---
 
 # Praxis Fields Inline Overlay Runtime
