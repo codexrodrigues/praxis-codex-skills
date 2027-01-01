@@ -178,6 +178,15 @@ projected values from raw nested data, a label or the aggregate description.
 Keep full detail fields available where authorized. Correct missing behavior
 in the owning library and verify the consuming version before claiming support.
 
+For a `RESOURCE_ENTITY` with a declared `codePropertyPath`, distinguish the
+literal display code in `OptionDTO.extra.code` from the submitted identity.
+Check leading zeros and punctuation in simple and rich rows, selected text
+and the dialog code column. Respect explicit `showCode` choices on inline
+surfaces. Test an omitted JSON key alongside unrelated fields as well as
+empty, null and masked codes. Never substitute a raw path or composite ID
+for a suppressed code. Verify direct local objects separately and assert
+that selection and by-ids still use the original identity.
+
 Test equal labels with distinct IDs, reordered rich fields, a longer aggregate
 description, missing and masked values, the inline result and selected value,
 dialog columns, contextual reload and late responses after a scope change.
