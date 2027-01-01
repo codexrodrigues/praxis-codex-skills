@@ -1,6 +1,6 @@
 ---
 name: praxis-fields-selection-lookup-controls
-description: Use when Codex must implement, audit, or consume @praxisui/dynamic-fields or praxis-dynamic-fields package selection controls: select, searchable-select, async-select, entityLookup, autoComplete, multiSelect, multiSelectTree, treeSelect, selectionList, transferList, chipInput, chipList, checkbox, radio, toggle/buttonToggle, inline select/autocomplete/async/entity/multi/tree controls, option identity, value/display fields, optionSource, selected-value reload, chips, and related AI profiles.
+description: "Use when Codex must implement, audit, or consume @praxisui/dynamic-fields or praxis-dynamic-fields package selection controls: select, searchable-select, async-select, entityLookup, autoComplete, multiSelect, multiSelectTree, treeSelect, selectionList, transferList, chipInput, chipList, checkbox, radio, toggle/buttonToggle, inline select/autocomplete/async/entity/multi/tree controls, option identity, value/display fields, optionSource, selected-value reload, chips, and related AI profiles."
 ---
 
 # Praxis Fields Selection Lookup Controls
@@ -147,6 +147,42 @@ Inspect:
 - Treat Cockpit verifiers, HTTP examples, and LLM smokes as external evidence that lookup endpoints are reachable, not as proof that a generic select can replace `entityLookup`. If the backend publishes `RESOURCE_ENTITY`, the Angular control must preserve `entityKey`, `selectionPolicy`, `capabilities`, `selectable`, `disabledReason`, `status`, `statusTone`, rich display fields, detail/create affordances, and retained-invalid-value semantics through open panel, closed display, edit/reopen, and presentation mode.
 - Do not use LLM operational examples or published HTTP payloads as a local shape contract for a legacy enterprise host or another consumer. They can help diagnose the backend response, but the runtime shape must still flow through `OptionSourceMetadata`, `OptionDTO.extra`, `OptionDisplayResolverService`, `OptionStore`, and the entity lookup component's view model. If those fields are not reaching the control, fix mapper/normalizer/runtime wiring before inventing a consumer adapter.
 - For dependent entity lookup, verify both the search path and selected-display path. A successful dependent filter example proves the lookup can search; it does not prove that already selected blocked/legacy values render correctly after reopen unless by-ids hydration also receives the mapped dependency context and preserves disabled reason/order.
+
+## Standalone entity lookup and rich display
+
+For a real field, start with its operation-specific `x-ui.optionSource` from
+`/schemas/filtered`. For a standalone selector, inspect the owning resource
+through `DomainCatalogService.getSemanticDomainCatalog({ resourceKey })` from
+`@praxisui/core`. Check the API entry, request headers and active scope in
+`projects/praxis-core/src/lib/services/domain-catalog.service.ts` and its spec.
+The service sends `resourceKey` to `/schemas/domain`. Do not assume a shared
+subscription or cache, or reuse a result after the caller's scope changes.
+
+Verify the response resource key. Require one matching `nodes[]` entry with
+`nodeType=policy_hint`, `source=option-source` and the expected source key,
+resource path, entity key and `RESOURCE_ENTITY` type in `metadata`. Validate
+unknown values before handing the descriptor to core normalization. Verify
+endpoints, capabilities, reload policy and required context before dispatch.
+On absent, ambiguous, inconsistent or stale evidence, keep the lookup unavailable
+and support retry. Never switch to another source on the same resource or
+borrow a different screen's schema. Preserve mapped dependencies on filter
+and by-ids requests. Treat catalog and option cache policies separately.
+
+Check the installed component and normalizer against actual projected data.
+For a configured subtitle, follow `display.secondaryPropertyPaths` in order.
+Resolve each path through `display.fields[]` by exact `key` or `propertyPath`,
+then match the declared key in `OptionDTO.extra.richFields[]`. A field with
+`propertyPath=store.name` can arrive only as `key=location`. Preserve zero,
+false and the field's formatting. Never reconstruct omitted, empty or masked
+projected values from raw nested data, a label or the aggregate description.
+Keep full detail fields available where authorized. Correct missing behavior
+in the owning library and verify the consuming version before claiming support.
+
+Test equal labels with distinct IDs, reordered rich fields, a longer aggregate
+description, missing and masked values, the inline result and selected value,
+dialog columns, contextual reload and late responses after a scope change.
+Include missing and duplicate catalog matches and verify no option request
+escapes a failed lookup resolution.
 
 ## Material Autocomplete During Layout Motion
 
