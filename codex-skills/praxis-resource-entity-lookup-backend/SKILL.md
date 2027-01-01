@@ -71,6 +71,31 @@ catalog, cockpit inventory, fixture, docs example, or migration plan, prove that
 `RESOURCE_MISMATCH` diagnostics are contract failures, not permission to wire DTO annotations,
 Angular endpoints, or prompt-only lookup catalogs around the missing descriptor.
 
+## Choose the lookup discovery surface
+
+For a DTO relationship, inspect the actual operation and schema type in
+`/schemas/filtered` at `properties.<field>.x-ui.optionSource`. Check the field's
+sibling dependencies. A host OpenAPI customizer can prune unavailable siblings
+and the filtered projection can resolve the registered descriptor again.
+
+For a standalone selector with no owning field, query the source owner's
+`GET /schemas/domain?resource={resourceKey}` in the active API and tenant context.
+See `docs/guides/OPTION-SOURCE-PROVIDER-SPI.md` section 7 in the starter and
+`SemanticDomainCatalogService.addOptionSource`. Verify the returned resource key
+and exactly one matching `nodes[]` entry with `nodeType=policy_hint`,
+`source=option-source` and the expected `metadata.key`, `metadata.resourcePath`,
+`metadata.type=RESOURCE_ENTITY` and `metadata.entityKey`. The node's `metadata`
+carries the public `OptionSourceDescriptor.toMetadataMap()` projection. Two keys
+on one resource can intentionally select different populations.
+
+If discovery fails, check registry publication and the canonical resource
+identity exposed by surfaces or actions for that path. Avoid borrowing another
+resource's DTO, synthesizing a field, copying a descriptor into capabilities,
+or adding an endpoint. Test the scoped catalog alongside real field projections
+where applicable. Compare dependencies, runtime endpoints, policies, display,
+filtering and dialog metadata. Verify provider internals stay private. Prove
+authorized filter and selected reload separately from discovery.
+
 ## Provider SPI Boundary
 
 `OptionSourceQueryExecutor` is the compatibility facade consumed by existing resource controllers.
@@ -266,6 +291,13 @@ Governed metadata:
 - `runtimeContract`: canonical filter/by-ids endpoints and public policies for selected reload and
   invalid sort handling. Leave it implicit only when the canonical `resourcePath + sourceKey`
   endpoints are correct.
+
+When choosing a compact subtitle, set `display.secondaryPropertyPaths` in the
+desired order. Keep the fuller `descriptionPropertyPaths` and `display.fields`
+when other views need them. Compare the published descriptor with
+`EntityLookupOptionMapper` output for synthetic rows. A field's `propertyPath`
+can differ from its public `key` in `extra.richFields[]`. Check label and rich
+field masking independently under the applicable governance policy.
 
 ## DTO Consumer Rules
 
