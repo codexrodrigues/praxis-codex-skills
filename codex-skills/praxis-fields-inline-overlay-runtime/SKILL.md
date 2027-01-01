@@ -1,6 +1,6 @@
 ---
 name: praxis-fields-inline-overlay-runtime
-description: Use when Codex must implement, audit, or consume @praxisui/dynamic-fields or praxis-dynamic-fields package inline filter controls and overlays: inline* controlTypes, praxis-filter promotion, inlineOverlay.applyMode auto/explicit, apply/cancel/clear actions, draft versus committed value, overlay/panel tokens, CDK layer issues, clearButton, inlineAutoSize, inline context tooltips, compact toolbar value shapes, and inline filter docs/catalogs.
+description: Use when Codex must implement, audit, or consume @praxisui/dynamic-fields or praxis-dynamic-fields package inline filter controls and overlays, including rich directory scrolling at high zoom, inline* controlTypes, praxis-filter promotion, inlineOverlay.applyMode auto/explicit, apply/cancel/clear actions, draft versus committed value, overlay/panel tokens, CDK layer issues, clearButton, inlineAutoSize, inline context tooltips, compact toolbar value shapes, and inline filter docs/catalogs.
 ---
 
 # Praxis Fields Inline Overlay Runtime
@@ -144,16 +144,25 @@ the existing components before updating fixtures or documenting a value shape.
 - Do not document component internal value shape as the final HTTP DTO; range normalization may happen later in host/backend contracts.
 - Fix blocked overlays through shared layer/token contracts before adding host-only z-index or color overrides.
 - Selection overlays must use the shared connected-overlay shell: trigger ownership, a sibling
-  header/search slot, one scrollable options region, and a sibling footer/action slot. Footer
+  header/search slot, one options region, and a sibling footer/action slot. Footer
   content must be created only while the overlay is open; it must never be projected into a
   `MatSelect` trigger or option list.
 - Use the standard transparent CDK backdrop for deterministic outside-close semantics and keep the
   panel connected to the trigger with below-then-above positions, viewport push, and a viewport
   margin. Do not emulate outside close with competing document click handlers.
-- Keep overflow inside the options region. Header and footer stay visible, short collections must
+- By default, keep overflow inside the options region. Header and footer stay visible, short collections must
   not gain a forced scrollbar, and long collections must have measurable `scrollHeight >
   clientHeight`. Use `scrollbar-gutter: auto` for the shared options region unless a specific stable
   layout contract proves otherwise.
+- In the rich entity lookup quick list with the `directory` preset, a viewport at most
+  `30rem` high can leave too little room between the search and footer for the focused
+  result. Keep the three sibling regions and let the panel scroll as a unit at this height.
+  Scope the exception in `inline-entity-lookup-directory.scss`. Avoid nested scrollers,
+  changes to compact selects and overrides in host styles. Check the short viewport case in
+  `entity-lookup-funcionarios.playwright.spec.ts` and exercise native browser zoom at 200%
+  and 400% when available. Verify that focus reveals the name and full code after End,
+  Tab reaches footer actions and Escape restores trigger focus. Record viewport simulation
+  separately from native zoom.
 - Prove focus and keyboard activation of footer actions while the panel remains open. Also prove
   trigger/panel geometry at desktop and narrow widths; a unit test that only toggles `opened` is not
   sufficient evidence for connected-overlay placement.
