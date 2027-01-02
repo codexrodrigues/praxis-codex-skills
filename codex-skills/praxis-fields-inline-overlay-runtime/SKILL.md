@@ -154,11 +154,23 @@ the existing components before updating fixtures or documenting a value shape.
   not gain a forced scrollbar, and long collections must have measurable `scrollHeight >
   clientHeight`. Use `scrollbar-gutter: auto` for the shared options region unless a specific stable
   layout contract proves otherwise.
+- Theme the rich entity lookup quick list through inherited CSS properties. Confirm
+  support in the installed package and its `pdx-inline-entity-lookup.json-api.md`
+  Styling API before using `--pdx-entity-lookup-directory-*`. Older packages may only
+  resolve panel and avatar tokens. Set theme properties on the document or a theme
+  ancestor of the connected CDK panel. A class on the trigger alone does not scope
+  the detached panel. Keep foreground, muted text and surface in the same palette.
+  Check explicit status color pairs, both stripes, neutral badges, selected hover
+  and focus with the list open. Include a Praxis overlay of opposite polarity to
+  Material and a live theme switch. Verify computed styles and actual contrast at
+  wide and narrow sizes. Preserve forced colors and check a non-directory selector.
+  Use `inline-entity-lookup-directory.spec.ts` and
+  `entity-lookup-funcionarios.playwright.spec.ts` for regression coverage.
 - In the rich entity lookup quick list with the `directory` preset, a viewport at most
   `30rem` high can leave too little room between the search and footer for the focused
   result. Keep the three sibling regions and let the panel scroll as a unit at this height.
   Scope the exception in `inline-entity-lookup-directory.scss`. Avoid nested scrollers,
-  changes to compact selects and overrides in host styles. Check the short viewport case in
+  changes to compact selects and structural overrides in host styles. Check the short viewport case in
   `entity-lookup-funcionarios.playwright.spec.ts` and exercise native browser zoom at 200%
   and 400% when available. Verify that focus reveals the name and full code after End,
   Tab reaches footer actions and Escape restores trigger focus. Record viewport simulation
